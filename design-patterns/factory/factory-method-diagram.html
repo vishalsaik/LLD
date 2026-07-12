@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Factory vs. Factory Method vs. Abstract Factory</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --panel: #eef3f8;
+    --panel-line: #b9cbdd;
+    --line: #2c5d8a;
+    --ink: #12233c;
+    --ink-soft: #47607e;
+    --accent: #a85a24;
+    --accent-soft: #f0ddc7;
+    --accent-ink: #5c2e0d;
+    --code-bg: #e4ecf5;
+    --font-label: ui-monospace, "Cascadia Code", "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+    --font-body: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0d1b30;
+      --panel: #14263f;
+      --panel-line: #2a4a6e;
+      --line: #86b6dd;
+      --ink: #e9f1fb;
+      --ink-soft: #a9c0da;
+      --accent: #e29a5c;
+      --accent-soft: #3a2a1a;
+      --accent-ink: #f6dcbf;
+      --code-bg: #102035;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0d1b30;
+    --panel: #14263f;
+    --panel-line: #2a4a6e;
+    --line: #86b6dd;
+    --ink: #e9f1fb;
+    --ink-soft: #a9c0da;
+    --accent: #e29a5c;
+    --accent-soft: #3a2a1a;
+    --accent-ink: #f6dcbf;
+    --code-bg: #102035;
+  }
+  :root[data-theme="light"] {
+    --paper: #ffffff;
+    --panel: #eef3f8;
+    --panel-line: #b9cbdd;
+    --line: #2c5d8a;
+    --ink: #12233c;
+    --ink-soft: #47607e;
+    --accent: #a85a24;
+    --accent-soft: #f0ddc7;
+    --accent-ink: #5c2e0d;
+    --code-bg: #e4ecf5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--paper);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .titleblock {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  h1 {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin: 0.2rem 0 0;
+    text-wrap: balance;
+    line-height: 1.15;
+  }
+  .rev {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    text-align: right;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .intro {
+    max-width: 62ch;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--ink);
+    margin: 1.4rem 0 2.4rem;
+  }
+  .intro strong { color: var(--accent-ink); background: var(--accent-soft); padding: 0.02em 0.3em; border-radius: 2px; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.1rem;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .panels { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .panels { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1.1rem 1.1rem 1.3rem;
+    position: relative;
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px dashed var(--panel-line);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+  .panel-head {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .panel-head span { display: block; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--ink); margin-top: 0.25rem; font-style: italic; }
+
+  .diagram {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 0.4rem;
+    padding: 0.5rem 0.25rem 0.25rem;
+  }
+  .diagram.cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .box {
+    font-family: var(--font-label);
+    font-size: 0.68rem;
+    line-height: 1.3;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    border-radius: 2px;
+    padding: 0.45rem 0.4rem;
+    text-align: center;
+    color: var(--ink);
+  }
+  .box.wide { grid-column: 1 / -1; }
+  .box.interface {
+    border-style: dashed;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .box .sub {
+    display: block;
+    font-size: 0.68rem;
+    color: var(--ink-soft);
+    margin-top: 0.2rem;
+    font-style: italic;
+    font-family: var(--font-body);
+  }
+
+  .connector {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+  }
+  .connector.split { grid-template-columns: repeat(3,1fr); display: grid; }
+  .connector.split.cols-2 { grid-template-columns: repeat(2,1fr); }
+  .connector.split .stem { display: flex; flex-direction: column; align-items: center; }
+
+  .stem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+  }
+  .stem .line {
+    width: 1.5px;
+    height: 14px;
+    background: var(--line);
+  }
+  .stem .arrow {
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--line);
+  }
+  .stem .cap {
+    font-family: var(--font-label);
+    font-size: 0.62rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .lanes-note {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-family: var(--font-label);
+    font-size: 0.66rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0.15rem 0 0.4rem;
+  }
+
+  .callout {
+    margin-top: 2.2rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1.2rem 1.3rem 1.4rem;
+  }
+  .callout h2 {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin: 0 0 0.9rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  thead th {
+    text-align: left;
+    font-family: var(--font-label);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 0 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  tbody td {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--panel-line);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code, .callout code {
+    font-family: var(--font-label);
+    font-size: 0.85em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  td.who { font-family: var(--font-label); font-size: 0.78rem; color: var(--line); white-space: nowrap; }
+
+  .closing {
+    margin-top: 2rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--line);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 64ch;
+  }
+  .closing .verdict {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <div class="titleblock">
+    <div>
+      <div class="eyebrow">Pattern comparison — Go — design-patterns/factory</div>
+      <h1>Simple Factory vs. Factory Method vs. Abstract Factory</h1>
+    </div>
+    <div class="rev">WHERE THE DECISION MOVED TO</div>
+  </div>
+
+  <p class="intro">
+    Same idea, three levels of guarantee. Simple Factory centralizes the decision in one function. Factory Method distributes
+    it — one product, one dedicated builder. Abstract Factory goes one step further: <strong>a whole family of products,
+    guaranteed to match</strong> — not just "which one gets built," but "which set gets built together."
+  </p>
+
+  <div class="panels">
+
+    <div class="panel">
+      <div class="panel-head">simple-factory/
+        <span>one function, one decision</span>
+      </div>
+      <div class="diagram">
+        <div class="box wide"><code style="font-family:inherit">kind&nbsp;string</code> — <code style="font-family:inherit">"email"</code></div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">switch(kind)</span><span class="arrow"></span></div></div>
+
+        <div class="box">EmailNotification<span class="sub">newEmailNotification()</span></div>
+        <div class="box">SmsNotification<span class="sub">newSmsNotification()</span></div>
+        <div class="box">PushNotification<span class="sub">newPushNotification()</span></div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box wide interface">Notification</div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">n.Send(message)</span><span class="arrow"></span></div></div>
+        <div class="box wide">caller</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">factory-method/
+        <span>three self-contained builders</span>
+      </div>
+      <div class="diagram">
+        <div class="lanes-note">no shared decision point —</div>
+
+        <div class="box">EmailNotifierFactory{}</div>
+        <div class="box">SMSNotifierFactory{}</div>
+        <div class="box">PushNotifierFactory{}</div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="cap">.CreateNotifier()</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">.CreateNotifier()</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">.CreateNotifier()</span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box">EmailNotifier{}</div>
+        <div class="box">SMSNotifier{}</div>
+        <div class="box">PushNotifier{}</div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box wide interface">Notifier</div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">notifier.Notify(message)</span><span class="arrow"></span></div></div>
+        <div class="box wide">caller</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">abstract-factory/
+        <span>one family, guaranteed to match</span>
+      </div>
+      <div class="diagram cols-2">
+        <div class="box wide"><code style="font-family:inherit">os&nbsp;string</code> — <code style="font-family:inherit">"windows"</code></div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">newGUIFactory(os)</span><span class="arrow"></span></div></div>
+
+        <div class="box wide">WindowsFactory{}</div>
+
+        <div class="connector split cols-2">
+          <div class="stem"><span class="line"></span><span class="cap">.CreateButton()</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">.CreateCheckbox()</span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box">WindowsButton{}</div>
+        <div class="box">WindowsCheckbox{}</div>
+
+        <div class="connector split cols-2">
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box interface">Button</div>
+        <div class="box interface">Checkbox</div>
+
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">renderUI(factory)</span><span class="arrow"></span></div></div>
+        <div class="box wide">one family, rendered together — never a WindowsButton with a MacCheckbox</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <h2>What actually changed, function by function</h2>
+    <table>
+      <thead>
+        <tr><th>Role</th><th>simple-factory</th><th>factory-method</th><th>abstract-factory</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="who">the thing you call</td>
+          <td><code>newEmailNotification()</code><br>a plain function</td>
+          <td><code>EmailNotifierFactory{}</code><br>a type, satisfying an interface</td>
+          <td><code>WindowsFactory{}</code><br>a type producing a <em>pair</em> of products</td>
+        </tr>
+        <tr>
+          <td class="who">what it returns</td>
+          <td><code>*Email</code> — the product, directly</td>
+          <td><code>Notifier</code> — from calling <code>.CreateNotifier()</code> once</td>
+          <td><code>Button</code> <em>and</em> <code>Checkbox</code> — from calling two methods on the same factory</td>
+        </tr>
+        <tr>
+          <td class="who">who decides which one runs</td>
+          <td>a <code>switch</code> statement, at creation time</td>
+          <td>interface dispatch, per product</td>
+          <td>interface dispatch, per <em>family</em> — one choice fixes both products at once</td>
+        </tr>
+        <tr>
+          <td class="who">to add WhatsApp / a new OS</td>
+          <td>edit the shared <code>switch</code> in <code>factory.go</code></td>
+          <td>add one new file — nothing existing is opened</td>
+          <td>add one new file implementing <code>GUIFactory</code> — nothing existing is opened</td>
+        </tr>
+        <tr>
+          <td class="who">what's structurally impossible</td>
+          <td>—</td>
+          <td>—</td>
+          <td>mixing <code>WindowsButton</code> with <code>MacCheckbox</code> — there's no code path that lets you</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="closing">
+    <span class="verdict">so, is your read right?</span>
+    Mostly — with one refinement. <code>newEmailNotification()</code> was a <em>function</em> that immediately handed back a
+    product (<code>*Email</code>). <code>EmailNotifierFactory{}</code> is a <em>type</em> — you're not "sending a factory" instead
+    of an object over the wire, you're storing a small builder <em>value</em> in a list, and asking it to build only when you're
+    ready. The object still gets made in the end. What's different is that nothing had to ask "which one?" — the answer was
+    already baked into which factory type you picked when you wrote the list.
+  </div>
+
+  <div class="closing">
+    <span class="verdict">and what abstract-factory adds on top</span>
+    Factory Method guarantees one product is built correctly. It says nothing about two products staying <em>compatible</em>
+    with each other — you could still hand it an <code>EmailNotifierFactory</code> in one place and a leftover reference to
+    some other channel's internals somewhere else, and nothing would stop you. <code>GUIFactory</code> closes that gap: once
+    you hold a <code>WindowsFactory</code>, both <code>CreateButton()</code> and <code>CreateCheckbox()</code> are locked to
+    the same family by construction — there's no separate decision to get out of sync.
+  </div>
+
+</div>
+</body>
+</html>
