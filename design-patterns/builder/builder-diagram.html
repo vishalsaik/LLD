@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluent Builder vs. Builder + Director</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --panel: #eef3f8;
+    --panel-line: #b9cbdd;
+    --line: #2c5d8a;
+    --ink: #12233c;
+    --ink-soft: #47607e;
+    --accent: #a85a24;
+    --accent-soft: #f0ddc7;
+    --accent-ink: #5c2e0d;
+    --warn: #a33a3a;
+    --warn-soft: #f3dede;
+    --warn-ink: #6b1f1f;
+    --code-bg: #e4ecf5;
+    --font-label: ui-monospace, "Cascadia Code", "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+    --font-body: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0d1b30;
+      --panel: #14263f;
+      --panel-line: #2a4a6e;
+      --line: #86b6dd;
+      --ink: #e9f1fb;
+      --ink-soft: #a9c0da;
+      --accent: #e29a5c;
+      --accent-soft: #3a2a1a;
+      --accent-ink: #f6dcbf;
+      --warn: #e08080;
+      --warn-soft: #3a1f1f;
+      --warn-ink: #f6c9c9;
+      --code-bg: #102035;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0d1b30;
+    --panel: #14263f;
+    --panel-line: #2a4a6e;
+    --line: #86b6dd;
+    --ink: #e9f1fb;
+    --ink-soft: #a9c0da;
+    --accent: #e29a5c;
+    --accent-soft: #3a2a1a;
+    --accent-ink: #f6dcbf;
+    --warn: #e08080;
+    --warn-soft: #3a1f1f;
+    --warn-ink: #f6c9c9;
+    --code-bg: #102035;
+  }
+  :root[data-theme="light"] {
+    --paper: #ffffff;
+    --panel: #eef3f8;
+    --panel-line: #b9cbdd;
+    --line: #2c5d8a;
+    --ink: #12233c;
+    --ink-soft: #47607e;
+    --accent: #a85a24;
+    --accent-soft: #f0ddc7;
+    --accent-ink: #5c2e0d;
+    --warn: #a33a3a;
+    --warn-soft: #f3dede;
+    --warn-ink: #6b1f1f;
+    --code-bg: #e4ecf5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--paper);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .titleblock {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  h1 {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin: 0.2rem 0 0;
+    text-wrap: balance;
+    line-height: 1.15;
+  }
+  .rev {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    text-align: right;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .intro {
+    max-width: 66ch;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--ink);
+    margin: 1.4rem 0 2.4rem;
+  }
+  .intro strong { color: var(--accent-ink); background: var(--accent-soft); padding: 0.02em 0.3em; border-radius: 2px; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4rem;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .panels { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1.1rem 1.1rem 1.3rem;
+    position: relative;
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px dashed var(--panel-line);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+  .panel-head {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .panel-head span { display: block; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--ink); margin-top: 0.25rem; font-style: italic; }
+
+  .diagram {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 0.5rem;
+    padding: 0.5rem 0.25rem 0.25rem;
+  }
+
+  .box {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    line-height: 1.35;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    border-radius: 2px;
+    padding: 0.5rem 0.55rem;
+    text-align: center;
+    color: var(--ink);
+  }
+  .box.wide { grid-column: 1 / -1; }
+  .box.interface {
+    border-style: dashed;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .box.warn {
+    border-color: var(--warn);
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+    font-weight: 600;
+  }
+  .box .sub {
+    display: block;
+    font-size: 0.66rem;
+    color: var(--ink-soft);
+    margin-top: 0.25rem;
+    font-style: italic;
+    font-family: var(--font-body);
+  }
+
+  .connector {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+  }
+  .connector.split { grid-template-columns: repeat(2,1fr); display: grid; }
+  .connector.split .stem { display: flex; flex-direction: column; align-items: center; }
+
+  .stem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+  }
+  .stem .line {
+    width: 1.5px;
+    height: 14px;
+    background: var(--line);
+  }
+  .stem .arrow {
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--line);
+  }
+  .stem .cap {
+    font-family: var(--font-label);
+    font-size: 0.62rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .lanes-note {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-family: var(--font-label);
+    font-size: 0.64rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: 0.15rem 0 0.4rem;
+  }
+
+  .callout {
+    margin-top: 2.2rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1.2rem 1.3rem 1.4rem;
+  }
+  .callout h2 {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin: 0 0 0.9rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  thead th {
+    text-align: left;
+    font-family: var(--font-label);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 0 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  tbody td {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--panel-line);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code, .callout code {
+    font-family: var(--font-label);
+    font-size: 0.85em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  td.who { font-family: var(--font-label); font-size: 0.78rem; color: var(--line); white-space: nowrap; }
+
+  .closing {
+    margin-top: 2rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--line);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 68ch;
+  }
+  .closing .verdict {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <div class="titleblock">
+    <div>
+      <div class="eyebrow">Pattern comparison — Go — design-patterns/builder</div>
+      <h1>Fluent Builder vs. Builder + Director</h1>
+    </div>
+    <div class="rev">WHO DECIDES THE STEP ORDER</div>
+  </div>
+
+  <p class="intro">
+    Same <code style="font-family:var(--font-label)">Computer</code>, same five fields. Fluent Builder lets <strong>whoever
+    calls it</strong> decide the order and combination of setters. Builder + Director takes that decision away from the
+    caller entirely — the order lives in one place, and each recipe is a named, reusable type.
+  </p>
+
+  <div class="panels">
+
+    <div class="panel">
+      <div class="panel-head">fluent-builder/
+        <span>caller decides the combination</span>
+      </div>
+      <div class="diagram">
+        <div class="box wide">NewComputerBuilder()</div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">.SetCPU().SetRAM().SetStorage().SetGPU().SetOS()</span><span class="arrow"></span></div></div>
+
+        <div class="box wide">*ComputerBuilder<span class="sub">every setter returns the builder itself</span></div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">.Build()</span><span class="arrow"></span></div></div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="cap">all required fields set</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">a required field missing</span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box interface">*Computer</div>
+        <div class="box warn">error</div>
+
+        <div class="lanes-note">one instance, any combination — no named recipe</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">builder-with-director/
+        <span>Director decides, recipes stay fixed</span>
+      </div>
+      <div class="diagram">
+        <div class="box wide">Director{}</div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">.Construct(builder)</span><span class="arrow"></span></div></div>
+
+        <div class="box wide interface">Builder<span class="sub">SetCPU · SetRAM · SetStorage · SetGPU · SetOS — same order, every recipe</span></div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box">GamingComputerBuilder{}<span class="sub">CPU: High-end · RAM: 32 · GPU: RTX 4090</span></div>
+        <div class="box">OfficeComputerBuilder{}<span class="sub">CPU: Mid-range · RAM: 16 · GPU: (none)</span></div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="cap">.Build()</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">.Build()</span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box interface">*Computer</div>
+        <div class="box interface">*Computer</div>
+
+        <div class="lanes-note">same steps, same order — different, but always internally-consistent, results</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <h2>What actually changed</h2>
+    <table>
+      <thead>
+        <tr><th>Role</th><th>fluent-builder</th><th>builder-with-director</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="who">the thing you call</td>
+          <td>chained setters on one <code>*ComputerBuilder</code></td>
+          <td><code>director.Construct(builder)</code> — you never call the steps yourself</td>
+        </tr>
+        <tr>
+          <td class="who">who decides step order</td>
+          <td>whoever writes the call site — any order compiles</td>
+          <td><code>Director</code>, exactly once, applied to every recipe</td>
+        </tr>
+        <tr>
+          <td class="who">what's configurable per call</td>
+          <td>every field, freely, per call site</td>
+          <td>nothing — each concrete builder is one fixed recipe</td>
+        </tr>
+        <tr>
+          <td class="who">what's guaranteed</td>
+          <td>required fields are present (<code>Build()</code> validates)</td>
+          <td>the same recipe always produces the same internally-consistent result</td>
+        </tr>
+        <tr>
+          <td class="who">to add a "server" preset</td>
+          <td>— (there's no preset concept to add)</td>
+          <td>add one new <code>ServerComputerBuilder</code> — <code>Director</code> untouched</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="closing">
+    <span class="verdict">what Director actually owns</span>
+    It's tempting to describe <code>Director.Construct</code> as "setting all the fields" — it doesn't. It never touches a
+    <code>Computer</code> field directly; it only calls <code>SetCPU()</code>, <code>SetRAM()</code>, and so on, in a fixed
+    order, on whichever <code>Builder</code> it's handed. The actual field-writing lives entirely inside each concrete
+    builder. That split is the whole point: <code>Director</code> knows the <em>order</em> and nothing about
+    <em>values</em>; each concrete builder knows its <em>values</em> and nothing about when it gets called relative to the
+    others. Neither one needs to change when the other does.
+  </div>
+
+</div>
+</body>
+</html>
