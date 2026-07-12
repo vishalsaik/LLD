@@ -17,28 +17,21 @@ var (
 	mu             sync.Mutex
 )
 
-// GetLogger returns the Logger singleton.
-// TODO: implement double-checked locking (8-10 lines).
-//
-//	Step 1 — fast path:  if loggerInstance != nil { return loggerInstance }
-//	Step 2 — slow path:  mu.Lock() / defer mu.Unlock()
-//	Step 3 — re-check:   if loggerInstance == nil { create it }
-//	Step 4 — return loggerInstance
-//
-// Why check twice? Two goroutines can both pass step 1 simultaneously.
+// GetLogger returns the Logger singleton using double-checked locking.
+// Why check twice? Two goroutines can both pass the first check simultaneously.
 // The second check (inside the lock) ensures only one creates the instance.
 func GetLogger() *Logger {
 	if loggerInstance != nil {
 		return loggerInstance
 	}
 	mu.Lock()
+	defer mu.Unlock()
 	if loggerInstance == nil {
 		loggerInstance = &Logger{
 			Level:  "INFO",
 			Prefix: "Logging",
 		}
 	}
-	defer mu.Unlock()
 	return loggerInstance
 }
 

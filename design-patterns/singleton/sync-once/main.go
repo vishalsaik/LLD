@@ -17,9 +17,7 @@ var (
 	once     sync.Once
 )
 
-// GetInstance returns the single ConfigManager.
-// TODO: use once.Do to initialize `instance` exactly once.
-// Hint: once.Do(func() { instance = &ConfigManager{DBHost: "localhost", DBPort: 5432, AppEnv: "dev"} })
+// GetInstance returns the single ConfigManager, initializing it exactly once.
 func GetInstance() *ConfigManager {
 	once.Do(func() {
 		instance = &ConfigManager{
