@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategy Pattern — Before vs. After</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --panel: #eef3f8;
+    --panel-line: #b9cbdd;
+    --line: #2c5d8a;
+    --ink: #12233c;
+    --ink-soft: #47607e;
+    --accent: #a85a24;
+    --accent-soft: #f0ddc7;
+    --accent-ink: #5c2e0d;
+    --warn: #a33a3a;
+    --warn-soft: #f3dede;
+    --warn-ink: #6b1f1f;
+    --code-bg: #e4ecf5;
+    --font-label: ui-monospace, "Cascadia Code", "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+    --font-body: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0d1b30;
+      --panel: #14263f;
+      --panel-line: #2a4a6e;
+      --line: #86b6dd;
+      --ink: #e9f1fb;
+      --ink-soft: #a9c0da;
+      --accent: #e29a5c;
+      --accent-soft: #3a2a1a;
+      --accent-ink: #f6dcbf;
+      --warn: #e08080;
+      --warn-soft: #3a1f1f;
+      --warn-ink: #f6c9c9;
+      --code-bg: #102035;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0d1b30;
+    --panel: #14263f;
+    --panel-line: #2a4a6e;
+    --line: #86b6dd;
+    --ink: #e9f1fb;
+    --ink-soft: #a9c0da;
+    --accent: #e29a5c;
+    --accent-soft: #3a2a1a;
+    --accent-ink: #f6dcbf;
+    --warn: #e08080;
+    --warn-soft: #3a1f1f;
+    --warn-ink: #f6c9c9;
+    --code-bg: #102035;
+  }
+  :root[data-theme="light"] {
+    --paper: #ffffff;
+    --panel: #eef3f8;
+    --panel-line: #b9cbdd;
+    --line: #2c5d8a;
+    --ink: #12233c;
+    --ink-soft: #47607e;
+    --accent: #a85a24;
+    --accent-soft: #f0ddc7;
+    --accent-ink: #5c2e0d;
+    --warn: #a33a3a;
+    --warn-soft: #f3dede;
+    --warn-ink: #6b1f1f;
+    --code-bg: #e4ecf5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--paper);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .titleblock {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  h1 {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin: 0.2rem 0 0;
+    text-wrap: balance;
+    line-height: 1.15;
+  }
+  .rev {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    text-align: right;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .intro {
+    max-width: 68ch;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--ink);
+    margin: 1.4rem 0 2.4rem;
+  }
+  .intro strong { color: var(--accent-ink); background: var(--accent-soft); padding: 0.02em 0.3em; border-radius: 2px; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4rem;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .panels { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1.1rem 1.1rem 1.3rem;
+    position: relative;
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px dashed var(--panel-line);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+  .panel.before-panel { border-color: var(--warn); }
+  .panel.before-panel::before { border-color: color-mix(in srgb, var(--warn) 45%, var(--panel-line)); }
+  .panel-head {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .before-panel .panel-head { color: var(--warn); }
+  .panel-head span { display: block; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--ink); margin-top: 0.25rem; font-style: italic; }
+
+  .diagram {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 0.4rem;
+    padding: 0.5rem 0.25rem 0.25rem;
+  }
+
+  .box {
+    font-family: var(--font-label);
+    font-size: 0.7rem;
+    line-height: 1.35;
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    border-radius: 2px;
+    padding: 0.45rem 0.4rem;
+    text-align: center;
+    color: var(--ink);
+  }
+  .box.wide { grid-column: 1 / -1; }
+  .box.interface {
+    border-style: dashed;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .box.warn {
+    border-color: var(--warn);
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+  }
+  .box .sub {
+    display: block;
+    font-size: 0.64rem;
+    color: var(--ink-soft);
+    margin-top: 0.25rem;
+    font-style: italic;
+    font-family: var(--font-body);
+  }
+
+  .connector {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+  }
+  .connector.split { grid-template-columns: repeat(3,1fr); display: grid; }
+  .connector.split .stem { display: flex; flex-direction: column; align-items: center; }
+
+  .stem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+  }
+  .stem .line {
+    width: 1.5px;
+    height: 14px;
+    background: var(--line);
+  }
+  .stem .arrow {
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--line);
+  }
+  .stem .cap {
+    font-family: var(--font-label);
+    font-size: 0.6rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .lanes-note {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-family: var(--font-label);
+    font-size: 0.63rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0.2rem 0 0.2rem;
+  }
+  .before-panel .lanes-note { color: var(--warn-ink); }
+
+  .callout {
+    margin-top: 2.2rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 1.2rem 1.3rem 1.4rem;
+  }
+  .callout h2 {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin: 0 0 0.9rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  thead th {
+    text-align: left;
+    font-family: var(--font-label);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 0 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+  }
+  tbody td {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--panel-line);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code, .callout code {
+    font-family: var(--font-label);
+    font-size: 0.85em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  td.who { font-family: var(--font-label); font-size: 0.78rem; color: var(--line); white-space: nowrap; }
+
+  .closing {
+    margin-top: 2rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--line);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 70ch;
+  }
+  .closing .verdict {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--accent-ink); }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <div class="titleblock">
+    <div>
+      <div class="eyebrow">Pattern comparison — Go — design-patterns/strategy</div>
+      <h1>Strategy Pattern — Before vs. After</h1>
+    </div>
+    <div class="rev">WHERE THE PAYMENT LOGIC LIVES</div>
+  </div>
+
+  <p class="intro">
+    Same three payment methods, same processor. The naive version keeps every method's logic <strong>inside the thing that
+    processes payments</strong>. Strategy pulls each method out into its own interchangeable type — the processor stops
+    knowing how any of them actually work.
+  </p>
+
+  <div class="panels">
+
+    <div class="panel before-panel">
+      <div class="panel-head">before — switch-based checkout
+        <span>every method lives inside ProcessPayment</span>
+      </div>
+      <div class="diagram">
+        <div class="box wide"><code style="font-family:inherit">method:&nbsp;string</code> — <code style="font-family:inherit">"creditcard"</code></div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">switch(method)</span><span class="arrow"></span></div></div>
+
+        <div class="box warn">credit card logic<span class="sub">inline</span></div>
+        <div class="box warn">paytm logic<span class="sub">inline</span></div>
+        <div class="box warn">paypal logic<span class="sub">inline</span></div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box wide warn">ProcessPayment(method, amount) — all three methods' logic, in one function</div>
+        <div class="lanes-note">every new method edits this same function</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">after — Strategy
+        <span>processor never sees method-specific logic</span>
+      </div>
+      <div class="diagram">
+        <div class="box wide">PaymentProcessor{ strategy, amount }</div>
+        <div class="connector"><div class="stem"><span class="line"></span><span class="cap">.SetPaymentstrategy(s)</span><span class="arrow"></span></div></div>
+
+        <div class="box wide interface">PaymentStrategy<span class="sub">pay(amount) — one method, nothing else</span></div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box">CreditCard{}</div>
+        <div class="box">Paytm{}</div>
+        <div class="box">PayPal{}</div>
+
+        <div class="connector split">
+          <div class="stem"><span class="line"></span><span class="cap">.pay(amount)</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">.pay(amount)</span><span class="arrow"></span></div>
+          <div class="stem"><span class="line"></span><span class="cap">.pay(amount)</span><span class="arrow"></span></div>
+        </div>
+
+        <div class="box wide">ProcessPayment() — never changes, no matter which strategy is set</div>
+        <div class="lanes-note">adding CryptoPayment = one new file, nothing above is touched</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <h2>What actually changed</h2>
+    <table>
+      <thead>
+        <tr><th>Role</th><th>before</th><th>after</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="who">where payment logic lives</td>
+          <td>inline, inside <code>ProcessPayment</code></td>
+          <td>inside each strategy's own <code>pay</code> method</td>
+        </tr>
+        <tr>
+          <td class="who">to add a 4th method</td>
+          <td>edit the shared <code>switch</code> in <code>ProcessPayment</code></td>
+          <td>add one new file implementing <code>PaymentStrategy</code> — nothing existing is opened</td>
+        </tr>
+        <tr>
+          <td class="who">testing PayPal's logic alone</td>
+          <td>not possible without going through <code>ProcessPayment</code></td>
+          <td>call <code>(&amp;PayPal{...}).pay(amount)</code> directly, no processor involved</td>
+        </tr>
+        <tr>
+          <td class="who">runtime swap of method</td>
+          <td>re-enter the <code>switch</code> with a new string every time</td>
+          <td><code>SetPaymentstrategy</code> once — <code>ProcessPayment</code>'s code never changes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="closing">
+    <span class="verdict">the bug this exposed while building it</span>
+    <code>SetPaymentstrategy</code> needs a <em>pointer</em> receiver — <code>func (p *PaymentProcessor) SetPaymentstrategy(...)</code>,
+    not <code>func (p PaymentProcessor) SetPaymentstrategy(...)</code>. A value receiver copies the whole struct into <code>p</code>
+    on every call, so <code>p.strategy = s</code> sets the field on that throwaway copy — the original <code>PaymentProcessor</code>
+    never sees the change, its <code>strategy</code> stays <code>nil</code> forever, and the next <code>ProcessPayment()</code>
+    panics calling a method on a nil interface. Any method that mutates its receiver's fields needs a pointer receiver — same
+    rule that mattered for the mutex methods back in <code>singleton/</code>.
+  </div>
+
+</div>
+</body>
+</html>
