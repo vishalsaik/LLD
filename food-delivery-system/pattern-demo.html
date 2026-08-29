@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Patterns — Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #000000;
+    --bg2:      #111111;
+    --bg3:      #1A1A1A;
+    --bg4:      #222222;
+    --border:   rgba(255,255,255,0.08);
+    --border2:  rgba(255,255,255,0.15);
+    --border3:  rgba(255,255,255,0.25);
+    --text:     #FFFFFF;
+    --text2:    rgba(255,255,255,0.75);
+    --text3:    rgba(255,255,255,1);
+    --success:  rgba(255,255,255,0.9);
+    --error:    #FF3B30;
+    --glow:     rgba(255,255,255,0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: var(--text);
+    text-transform: uppercase;
+  }
+
+  .legend {
+    display: flex;
+    gap: 28px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text3);
+    transition: color .3s;
+    font-size: 11px;
+  }
+  .legend-item.active { color: var(--text); }
+
+  .legend-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+  }
+  .legend-item.active .legend-dot { opacity: 1; }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    min-height: calc(100vh - 57px);
+  }
+
+  /* ── ORDER PANEL ── */
+  .order-panel {
+    border-right: 1px solid var(--border);
+    padding: 36px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .panel-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+
+  label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  input {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 11px 14px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .2s, background .2s;
+    -webkit-appearance: none;
+  }
+  input:focus {
+    border-color: var(--border3);
+    background: var(--bg3);
+  }
+  input::placeholder { color: var(--text3); }
+
+  .hint {
+    font-size: 10px;
+    color: var(--text3);
+    line-height: 1.5;
+  }
+
+  /* ── PATTERN BADGE ── */
+  .pattern-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  .badge-strategy {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.8);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .badge-cor {
+    background: transparent;
+    color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .badge-observer {
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.65);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* ── PAYMENT ── */
+  .payment-section { display: flex; flex-direction: column; gap: 12px; }
+
+  .payment-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  .payment-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .pay-btn {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    padding: 14px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+  }
+  .pay-btn:hover {
+    background: var(--bg3);
+    border-color: var(--border2);
+    color: var(--text);
+  }
+  .pay-btn.selected {
+    background: var(--bg4);
+    border-color: var(--border3);
+    color: var(--text);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .pay-btn .icon { font-size: 18px; display: block; margin-bottom: 5px; }
+
+  .extra-field { display: none; flex-direction: column; gap: 8px; }
+  .extra-field.visible { display: flex; animation: slideIn .2s ease; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── BUTTONS ── */
+  .place-btn {
+    background: #FFFFFF;
+    border: none;
+    color: #000000;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    padding: 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    width: 100%;
+    margin-top: auto;
+  }
+  .place-btn:hover {
+    background: rgba(255,255,255,0.88);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(255,255,255,0.1);
+  }
+  .place-btn:active { transform: translateY(0); }
+  .place-btn:disabled {
+    background: var(--bg3);
+    color: var(--text3);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .reset-btn {
+    display: none;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+  }
+  .reset-btn:hover { border-color: var(--border2); color: var(--text); }
+  .reset-btn.visible { display: block; }
+
+  /* ── PIPELINE ── */
+  .pipeline-panel {
+    padding: 36px 28px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    background: var(--bg2);
+    transition: border-color .4s, background .4s, box-shadow .4s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .4s;
+    border-radius: 16px;
+    background: radial-gradient(ellipse at top left, rgba(255,255,255,0.04), transparent 55%);
+  }
+
+  .stage.active::before { opacity: 1; }
+  .stage.active {
+    border-color: var(--border2);
+    background: var(--bg3);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .stage.done.success {
+    border-color: rgba(255,255,255,0.12);
+    background: var(--bg2);
+  }
+  .stage.done.fail {
+    border-color: rgba(255,59,48,0.3);
+    box-shadow: 0 0 24px rgba(255,59,48,0.06);
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .stage-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text3);
+    transition: color .3s;
+    margin-top: 7px;
+  }
+  .stage.active .stage-title,
+  .stage.done   .stage-title { color: var(--text); }
+
+  .stage-status {
+    font-size: 16px;
+    opacity: 0;
+    transition: opacity .3s;
+    font-weight: 500;
+  }
+  .stage.done .stage-status { opacity: 1; }
+
+  .stage-desc {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 18px;
+    line-height: 1.8;
+  }
+
+  .handler-display {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+  }
+  .handler-display.visible { display: flex; animation: fadeIn .3s ease; }
+
+  /* ── CHAIN ── */
+  .chain { display: flex; align-items: center; }
+
+  .chain-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+    transition: all .35s;
+    min-width: 88px;
+  }
+  .chain-node .node-icon { font-size: 18px; }
+
+  .chain-node.processing {
+    border-color: var(--border2);
+    color: var(--text);
+    background: var(--bg4);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+    animation: pulse-white .9s ease infinite;
+  }
+  .chain-node.passed {
+    border-color: rgba(255,255,255,0.2);
+    color: var(--text);
+    background: rgba(255,255,255,0.04);
+  }
+  .chain-node.failed {
+    border-color: rgba(255,59,48,0.4);
+    color: var(--error);
+    background: rgba(255,59,48,0.05);
+    animation: shake .4s ease;
+  }
+
+  @keyframes pulse-white {
+    0%,100% { box-shadow: 0 0 0 1px rgba(255,255,255,0.08); }
+    50%      { box-shadow: 0 0 0 1px rgba(255,255,255,0.2), 0 0 16px rgba(255,255,255,0.06); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-4px); }
+    40%     { transform: translateX(4px); }
+    60%     { transform: translateX(-3px); }
+    80%     { transform: translateX(2px); }
+  }
+
+  .chain-arrow {
+    padding: 0 10px;
+    color: var(--text3);
+    font-size: 14px;
+    transition: color .4s;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .chain-arrow.lit { color: rgba(255,255,255,0.4); }
+
+  .cor-result {
+    margin-top: 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    min-height: 16px;
+  }
+
+  /* ── SUBSCRIBERS ── */
+  .subscribers { display: flex; flex-direction: column; gap: 8px; }
+
+  .subscriber {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    transition: all .4s;
+    opacity: .35;
+  }
+  .subscriber.notified {
+    opacity: 1;
+    border-color: var(--border2);
+    background: rgba(255,255,255,0.5);
+    animation: fadeIn .4s ease;
+  }
+  .subscriber .sub-icon { font-size: 20px; }
+  .subscriber .sub-info { display: flex; flex-direction: column; gap: 4px; }
+  .subscriber .sub-name {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--text2);
+  }
+  .subscriber.notified .sub-name { color: var(--text); }
+  .subscriber .sub-msg {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    opacity: 0;
+    transition: opacity .3s .15s;
+  }
+  .subscriber.notified .sub-msg { opacity: 1; color: var(--text2); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(6px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── CONNECTOR ── */
+  .connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 0;
+    color: var(--text3);
+    font-size: 16px;
+    transition: color .5s;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .connector.flowing { color: rgba(255,255,255,0.3); }
+
+  /* ── EXPLANATION BAR ── */
+  .explanation {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(17,17,17,0.95);
+    border-top: 1px solid var(--border2);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transform: translateY(100%);
+    transition: transform .4s cubic-bezier(.16,1,.3,1);
+    z-index: 200;
+  }
+  .explanation.visible { transform: translateY(0); }
+
+  .exp-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .exp-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .exp-close {
+    margin-left: auto;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .2s;
+    flex-shrink: 0;
+  }
+  .exp-close:hover { background: var(--bg4); color: var(--text); }
+
+  /* ── LOG ── */
+  .log-panel {
+    position: fixed;
+    right: 20px; top: 70px;
+    width: 260px;
+    max-height: 280px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .log-entry {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border-left: 2px solid transparent;
+    background: rgba(17,17,17,0.92);
+    animation: fadeIn .25s ease;
+    line-height: 1.5;
+    backdrop-filter: blur(8px);
+  }
+  .log-entry.info    { border-color: rgba(255,255,255,0.2); color: var(--text2); }
+  .log-entry.success { border-color: rgba(255,255,255,0.4); color: rgba(255,255,255,0.7); }
+  .log-entry.error   { border-color: var(--error);          color: var(--error); }
+
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🍱 Design Patterns · Live Demo</div>
+  <div class="legend">
+    <div class="legend-item" id="leg-strategy">
+      <div class="legend-dot"></div>
+      Strategy
+    </div>
+    <div class="legend-item" id="leg-cor">
+      <div class="legend-dot"></div>
+      Chain of Responsibility
+    </div>
+    <div class="legend-item" id="leg-observer">
+      <div class="legend-dot"></div>
+      Observer
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ORDER FORM -->
+  <div class="order-panel">
+    <div class="panel-title">Place Order</div>
+
+    <div class="field">
+      <label>Food Item</label>
+      <input id="foodItem" type="text" placeholder="e.g. biryani" value="Biryani">
+      <span class="hint">Leave empty → triggers stock failure</span>
+    </div>
+
+    <div class="field">
+      <label>Delivery Address</label>
+      <input id="address" type="text" placeholder="e.g. raidurg" value="Raidurg">
+      <span class="hint">Type "restricted" → triggers distance failure</span>
+    </div>
+
+    <div class="field">
+      <label>Amount (₹)</label>
+      <input id="amount" type="number" placeholder="500" value="500">
+      <span class="hint">Amount &gt; 10000 → triggers fraud failure</span>
+    </div>
+
+    <div class="payment-section">
+      <div class="payment-label">
+        <span class="pattern-badge badge-strategy">Strategy</span>
+        Payment Method
+      </div>
+      <div class="payment-buttons">
+        <button class="pay-btn" onclick="selectPayment('cash', this)">
+          <span class="icon">💵</span>
+          Cash
+        </button>
+        <button class="pay-btn selected" onclick="selectPayment('upi', this)">
+          <span class="icon">📱</span>
+          UPI
+        </button>
+        <button class="pay-btn" onclick="selectPayment('card', this)">
+          <span class="icon">💳</span>
+          Card
+        </button>
+      </div>
+
+      <div class="extra-field visible" id="upi-field">
+        <label>UPI ID</label>
+        <input id="upiId" type="text" placeholder="user@upi" value="user@upi">
+        <span class="hint">Leave empty → triggers payment failure</span>
+      </div>
+
+      <div class="extra-field" id="card-field">
+        <label>Card Number</label>
+        <input id="cardNumber" type="text" placeholder="16-digit number" value="4111111111111111">
+        <label style="margin-top:6px">CVV</label>
+        <input id="cvv" type="text" placeholder="CVV" value="123">
+      </div>
+    </div>
+
+    <button class="place-btn" id="placeBtn" onclick="placeOrder()">Place Order</button>
+    <button class="reset-btn" id="resetBtn" onclick="resetAll()">↺ Reset &amp; Try Again</button>
+  </div>
+
+  <!-- PIPELINE -->
+  <div class="pipeline-panel">
+    <div class="panel-title" style="margin-bottom:20px">Execution Pipeline</div>
+
+    <!-- STRATEGY -->
+    <div class="stage strategy" id="stage-strategy">
+      <div class="stage-header">
+        <div>
+          <span class="pattern-badge badge-strategy">Strategy Pattern</span>
+          <div class="stage-title">Payment Processing</div>
+        </div>
+        <div class="stage-status" id="status-strategy"></div>
+      </div>
+      <p class="stage-desc">
+        PaymentContext calls strategy.Pay(amount) — one line, always the same.<br>
+        Context never knows if it's UPI, Cash, or Card running underneath.
+      </p>
+      <div class="handler-display" id="handler-display">
+        <span id="handler-icon"></span>
+        <span id="handler-text"></span>
+      </div>
+    </div>
+
+    <div class="connector" id="conn-1">↓</div>
+
+    <!-- CoR -->
+    <div class="stage cor" id="stage-cor">
+      <div class="stage-header">
+        <div>
+          <span class="pattern-badge badge-cor">Chain of Responsibility</span>
+          <div class="stage-title">Order Validation</div>
+        </div>
+        <div class="stage-status" id="status-cor"></div>
+      </div>
+      <p class="stage-desc">
+        Three independent checks — first failure stops the chain.<br>
+        main() only calls stock.Validate(order), the chain handles the rest.
+      </p>
+      <div class="chain">
+        <div class="chain-node" id="node-stock">
+          <span class="node-icon">📦</span>
+          <span>Stock</span>
+        </div>
+        <div class="chain-arrow" id="arr-1">→</div>
+        <div class="chain-node" id="node-fraud">
+          <span class="node-icon">🔍</span>
+          <span>Fraud</span>
+        </div>
+        <div class="chain-arrow" id="arr-2">→</div>
+        <div class="chain-node" id="node-distance">
+          <span class="node-icon">📍</span>
+          <span>Distance</span>
+        </div>
+      </div>
+      <div class="cor-result" id="cor-result"></div>
+    </div>
+
+    <div class="connector" id="conn-2">↓</div>
+
+    <!-- OBSERVER -->
+    <div class="stage observer" id="stage-observer">
+      <div class="stage-header">
+        <div>
+          <span class="pattern-badge badge-observer">Observer Pattern</span>
+          <div class="stage-title">Notifications Broadcast</div>
+        </div>
+        <div class="stage-status" id="status-observer"></div>
+      </div>
+      <p class="stage-desc">
+        OrderNotifier broadcasts one OrderEvent to all subscribers.<br>
+        Same data — each subscriber has its own POV and reacts differently.
+      </p>
+      <div class="subscribers">
+        <div class="subscriber" id="sub-restaurant">
+          <span class="sub-icon">🍳</span>
+          <div class="sub-info">
+            <span class="sub-name">Restaurant</span>
+            <span class="sub-msg" id="msg-restaurant"></span>
+          </div>
+        </div>
+        <div class="subscriber" id="sub-agent">
+          <span class="sub-icon">🛵</span>
+          <div class="sub-info">
+            <span class="sub-name">Delivery Agent</span>
+            <span class="sub-msg" id="msg-agent"></span>
+          </div>
+        </div>
+        <div class="subscriber" id="sub-customer">
+          <span class="sub-icon">👤</span>
+          <div class="sub-info">
+            <span class="sub-name">Customer</span>
+            <span class="sub-msg" id="msg-customer"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="log-panel" id="logPanel"></div>
+
+<!-- EXPLANATION BAR -->
+<div class="explanation" id="explanation">
+  <div id="exp-badge"></div>
+  <div>
+    <div class="exp-title" id="exp-title"></div>
+    <div class="exp-text" id="exp-text"></div>
+  </div>
+  <button class="exp-close" onclick="closeExp()">Done</button>
+</div>
+
+<script>
+  let selectedPayment = 'upi';
+
+  const PATTERNS = {
+    strategy: {
+      badgeClass: 'badge-strategy',
+      badgeText: 'Strategy Pattern',
+      title: 'WHY STRATEGY HERE?',
+      text: 'PaymentContext never references UPIHandler or CashHandler directly. It calls strategy.Pay() — same line regardless of which method runs. Adding CryptoPayment tomorrow needs zero changes to the context.'
+    },
+    cor: {
+      badgeClass: 'badge-cor',
+      badgeText: 'Chain of Responsibility',
+      title: 'WHY CHAIN OF RESPONSIBILITY HERE?',
+      text: 'Three independent rules, each in its own handler. First failure stops the chain — no point fraud-checking an out-of-stock item. main() only calls stock.Validate() — the chain is invisible to the caller.'
+    },
+    observer: {
+      badgeClass: 'badge-observer',
+      badgeText: 'Observer Pattern',
+      title: 'WHY OBSERVER HERE?',
+      text: 'OrderNotifier.Notify() broadcasts one OrderEvent. Restaurant, DeliveryAgent, Customer each react differently — same data, different POV. Adding SMS service tomorrow requires zero changes to existing subscribers.'
+    }
+  };
+
+  function selectPayment(method, btn) {
+    selectedPayment = method;
+    document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('upi-field').classList.toggle('visible', method === 'upi');
+    document.getElementById('card-field').classList.toggle('visible', method === 'card');
+  }
+
+  function log(msg, type = 'info') {
+    const panel = document.getElementById('logPanel');
+    const el = document.createElement('div');
+    el.className = 'log-entry ' + type;
+    el.textContent = '› ' + msg;
+    panel.appendChild(el);
+    panel.scrollTop = panel.scrollHeight;
+  }
+
+  function showExplanation(pattern) {
+    const p = PATTERNS[pattern];
+    const badgeEl = document.getElementById('exp-badge');
+    badgeEl.textContent = '';
+    const span = document.createElement('span');
+    span.className = 'pattern-badge ' + p.badgeClass;
+    span.textContent = p.badgeText;
+    badgeEl.appendChild(span);
+    document.getElementById('exp-title').textContent = p.title;
+    document.getElementById('exp-text').textContent = p.text;
+    document.getElementById('explanation').classList.add('visible');
+    document.getElementById('leg-' + pattern).classList.add('active');
+  }
+
+  function closeExp() {
+    document.getElementById('explanation').classList.remove('visible');
+  }
+
+  function setCorResult(msg, isError) {
+    const el = document.getElementById('cor-result');
+    el.textContent = '';
+    const span = document.createElement('span');
+    span.style.color = isError ? 'var(--error)' : 'rgba(255,255,255,0.5)';
+    span.textContent = msg;
+    el.appendChild(span);
+  }
+
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function setStage(id, ...classes) {
+    const el = document.getElementById('stage-' + id);
+    el.classList.remove('active', 'done', 'success', 'fail');
+    classes.forEach(c => c && el.classList.add(c));
+  }
+
+  function setStatus(id, icon) {
+    document.getElementById('status-' + id).textContent = icon;
+  }
+
+  async function placeOrder() {
+    document.getElementById('placeBtn').disabled = true;
+
+    const foodItem   = document.getElementById('foodItem').value.trim();
+    const address    = document.getElementById('address').value.trim();
+    const amount     = parseFloat(document.getElementById('amount').value) || 0;
+    const upiId      = document.getElementById('upiId').value.trim();
+    const cardNumber = document.getElementById('cardNumber').value.trim();
+    const cvv        = document.getElementById('cvv').value.trim();
+
+    resetStages();
+    await delay(300);
+
+    // ── STRATEGY ──
+    setStage('strategy', 'active');
+    log('STRATEGY: PaymentContext.ProcessPayment() called');
+    await delay(600);
+
+    let payIcon, payLabel, payError = null;
+
+    if (selectedPayment === 'cash') {
+      payIcon = '💵'; payLabel = 'CashHandler.Pay() — no validation needed';
+      log('CashHandler.Pay(₹' + amount + ')');
+    } else if (selectedPayment === 'upi') {
+      payIcon = '📱';
+      if (!upiId) { payError = 'UPI ID is empty'; payLabel = 'UPIHandler.Pay() — invalid UPI ID'; }
+      else { payLabel = 'UPIHandler.Pay() via ' + upiId; log('UPIHandler.Pay(₹' + amount + ')'); }
+    } else {
+      payIcon = '💳';
+      if (!cardNumber) { payError = 'Card number empty'; payLabel = 'CreditCardHandler.Pay() — invalid card'; }
+      else if (!cvv)   { payError = 'CVV empty';         payLabel = 'CreditCardHandler.Pay() — invalid CVV'; }
+      else { payLabel = 'CreditCardHandler.Pay() — Card ending ' + cardNumber.slice(-4); log('CreditCardHandler.Pay(₹' + amount + ')'); }
+    }
+
+    document.getElementById('handler-icon').textContent = payIcon;
+    document.getElementById('handler-text').textContent = payLabel;
+    document.getElementById('handler-display').classList.add('visible');
+    await delay(500);
+    showExplanation('strategy');
+
+    if (payError) {
+      log('STRATEGY FAILED: ' + payError, 'error');
+      setStage('strategy', 'done', 'fail');
+      setStatus('strategy', '✕');
+      document.getElementById('resetBtn').classList.add('visible');
+      return;
+    }
+
+    log('Payment successful', 'success');
+    setStage('strategy', 'done', 'success');
+    setStatus('strategy', '✓');
+    await delay(400);
+    document.getElementById('conn-1').classList.add('flowing');
+    await delay(500);
+
+    // ── CoR ──
+    setStage('cor', 'active');
+    log('CoR: stock.Validate(order) — chain starts');
+    await delay(400);
+    showExplanation('cor');
+
+    const nodeStock = document.getElementById('node-stock');
+    nodeStock.classList.add('processing');
+    log('StockHandler: checking FoodItem...');
+    await delay(700);
+
+    if (!foodItem) {
+      nodeStock.classList.remove('processing');
+      nodeStock.classList.add('failed');
+      setCorResult('✕ StockHandler: item out of stock — chain stopped', true);
+      log('StockHandler FAILED: food item empty', 'error');
+      setStage('cor', 'done', 'fail');
+      setStatus('cor', '✕');
+      document.getElementById('resetBtn').classList.add('visible');
+      return;
+    }
+
+    nodeStock.classList.remove('processing');
+    nodeStock.classList.add('passed');
+    document.getElementById('arr-1').classList.add('lit');
+    log('StockHandler: passed → forwarding to FraudHandler', 'success');
+    await delay(500);
+
+    const nodeFraud = document.getElementById('node-fraud');
+    nodeFraud.classList.add('processing');
+    log('FraudHandler: checking amount...');
+    await delay(700);
+
+    if (amount > 10000) {
+      nodeFraud.classList.remove('processing');
+      nodeFraud.classList.add('failed');
+      setCorResult('✕ FraudHandler: amount > ₹10,000 — fraud suspected', true);
+      log('FraudHandler FAILED: amount > 10000', 'error');
+      setStage('cor', 'done', 'fail');
+      setStatus('cor', '✕');
+      document.getElementById('resetBtn').classList.add('visible');
+      return;
+    }
+
+    nodeFraud.classList.remove('processing');
+    nodeFraud.classList.add('passed');
+    document.getElementById('arr-2').classList.add('lit');
+    log('FraudHandler: passed → forwarding to DistanceHandler', 'success');
+    await delay(500);
+
+    const nodeDist = document.getElementById('node-distance');
+    nodeDist.classList.add('processing');
+    log('DistanceHandler: checking address...');
+    await delay(700);
+
+    if (address.toLowerCase() === 'restricted') {
+      nodeDist.classList.remove('processing');
+      nodeDist.classList.add('failed');
+      setCorResult('✕ DistanceHandler: restricted area — delivery unavailable', true);
+      log('DistanceHandler FAILED: restricted address', 'error');
+      setStage('cor', 'done', 'fail');
+      setStatus('cor', '✕');
+      document.getElementById('resetBtn').classList.add('visible');
+      return;
+    }
+
+    nodeDist.classList.remove('processing');
+    nodeDist.classList.add('passed');
+    setCorResult('✓ All checks passed — nil returned (chain exhausted = approved)', false);
+    log('DistanceHandler: passed — order approved', 'success');
+    setStage('cor', 'done', 'success');
+    setStatus('cor', '✓');
+    await delay(400);
+    document.getElementById('conn-2').classList.add('flowing');
+    await delay(500);
+
+    // ── OBSERVER ──
+    setStage('observer', 'active');
+    log('OBSERVER: OrderNotifier.Notify(OrderEvent) — broadcasting');
+    await delay(400);
+    showExplanation('observer');
+
+    await delay(400);
+    document.getElementById('sub-restaurant').classList.add('notified');
+    document.getElementById('msg-restaurant').textContent = 'New order: ' + foodItem + ', prep 30 mins';
+    log('Restaurant.Update() → start cooking', 'success');
+
+    await delay(500);
+    document.getElementById('sub-agent').classList.add('notified');
+    document.getElementById('msg-agent').textContent = 'Pickup from restaurant → deliver to ' + address;
+    log('DeliveryAgent.Update() → route calculated', 'success');
+
+    await delay(500);
+    document.getElementById('sub-customer').classList.add('notified');
+    document.getElementById('msg-customer').textContent = 'Order confirmed! Arriving in ~30 mins';
+    log('Customer.Update() → confirmation sent', 'success');
+
+    setStage('observer', 'done', 'success');
+    setStatus('observer', '✓');
+    log('All 3 patterns executed successfully', 'success');
+    document.getElementById('resetBtn').classList.add('visible');
+  }
+
+  function resetStages() {
+    ['strategy','cor','observer'].forEach(s => {
+      setStage(s);
+      setStatus(s, '');
+    });
+    document.getElementById('handler-display').classList.remove('visible');
+    document.getElementById('handler-icon').textContent = '';
+    document.getElementById('handler-text').textContent = '';
+    document.getElementById('cor-result').textContent = '';
+    ['stock','fraud','distance'].forEach(n => {
+      document.getElementById('node-' + n).classList.remove('processing','passed','failed');
+    });
+    document.getElementById('arr-1').classList.remove('lit');
+    document.getElementById('arr-2').classList.remove('lit');
+    document.getElementById('conn-1').classList.remove('flowing');
+    document.getElementById('conn-2').classList.remove('flowing');
+    ['restaurant','agent','customer'].forEach(s => {
+      document.getElementById('sub-' + s).classList.remove('notified');
+      document.getElementById('msg-' + s).textContent = '';
+    });
+    document.querySelectorAll('.legend-item').forEach(l => l.classList.remove('active'));
+    closeExp();
+  }
+
+  function resetAll() {
+    resetStages();
+    document.getElementById('placeBtn').disabled = false;
+    document.getElementById('resetBtn').classList.remove('visible');
+    document.getElementById('logPanel').textContent = '';
+  }
+</script>
+</body>
+</html>

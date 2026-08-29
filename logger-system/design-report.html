@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logger System — Design Report</title>
+<style>
+  :root {
+    --ground: #f4f3ed;
+    --panel: #e9e6da;
+    --panel-line: #c5bfa9;
+    --line: #2b2f28;
+    --ink: #1c1d17;
+    --ink-soft: #5c5d4f;
+    --accent: #1a6b45;
+    --accent-soft: #dcefe1;
+    --accent-ink: #124f32;
+    --ghost: #8f8a75;
+    --ghost-soft: #e6e1d0;
+    --code-bg: #e0dcc9;
+    --good: #2f6b3c;
+    --good-soft: #dfeadf;
+    --font-display: 800 1em/1.05 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-body: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    --font-mono: ui-monospace, "Cascadia Code", "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { background: var(--ground); }
+  body { margin: 0; color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+
+  @page { size: A4; margin: 16mm 14mm; }
+  .sheet { max-width: 800px; margin: 0 auto; padding: 6mm 2mm 14mm; }
+  a { color: var(--accent-ink); }
+
+  .cover { border-bottom: 4px solid var(--line); padding-bottom: 1.1rem; margin-bottom: 0.4rem; }
+  .cover .kicker { font: var(--font-display); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft); }
+  .cover h1 { font: var(--font-display); font-size: clamp(1.9rem, 5vw, 2.6rem); letter-spacing: 0.005em; text-transform: uppercase; margin: 0.3rem 0 0.5rem; text-wrap: balance; }
+  .cover .dek { font-size: 1.05rem; color: var(--ink-soft); max-width: 62ch; line-height: 1.55; }
+  .meta-row { display: flex; gap: 1.6rem; flex-wrap: wrap; margin-top: 1.1rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-soft); }
+  .meta-row b { color: var(--ink); font-weight: 700; }
+
+  .toc { margin: 1.6rem 0 2.4rem; padding: 1rem 1.2rem; background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; }
+  .toc h2 { font: var(--font-display); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--line); margin: 0 0 0.6rem; }
+  .toc ol { margin: 0; padding-left: 1.3rem; columns: 2; column-gap: 2rem; font-size: 0.88rem; line-height: 1.85; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  section { break-inside: avoid-page; }
+  section + section { break-before: page; }
+
+  .section-head { display: flex; align-items: baseline; gap: 0.7rem; border-bottom: 3px solid var(--line); padding-bottom: 0.5rem; margin: 0 0 1.1rem; }
+  .section-head .num { font: var(--font-display); font-size: 1.4rem; color: var(--accent-ink); }
+  .section-head h2 { font: var(--font-display); font-size: 1.15rem; letter-spacing: 0.02em; text-transform: uppercase; margin: 0; }
+
+  p { line-height: 1.62; }
+  .lede { font-size: 1rem; max-width: 68ch; color: var(--ink); margin: 0 0 1.3rem; }
+
+  h3 { font: var(--font-display); font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--line); margin: 1.5rem 0 0.6rem; }
+  h3:first-child { margin-top: 0; }
+
+  ul.reqs { list-style: none; margin: 0 0 1rem; padding: 0; }
+  ul.reqs li { display: grid; grid-template-columns: 3.2rem 1fr; gap: 0.7rem; padding: 0.5rem 0; border-bottom: 1px solid var(--panel-line); break-inside: avoid; }
+  ul.reqs li:last-child { border-bottom: none; }
+  ul.reqs .tag { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 2px; padding: 0.15rem 0.4rem; height: fit-content; text-align: center; }
+  ul.reqs p { margin: 0; font-size: 0.94rem; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  thead th { text-align: left; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-soft); padding: 0 0.55rem 0.5rem; border-bottom: 1px solid var(--panel-line); white-space: nowrap; }
+  tbody td { padding: 0.55rem; border-bottom: 1px solid var(--panel-line); vertical-align: top; }
+  tbody tr { break-inside: avoid; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.who { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); white-space: nowrap; }
+  code { font-family: var(--font-mono); font-size: 0.87em; background: var(--code-bg); padding: 0.08em 0.32em; border-radius: 2px; }
+
+  .callout { background: var(--panel); border: 1px solid var(--panel-line); border-left: 4px solid var(--accent); border-radius: 3px; padding: 0.85rem 1rem; margin: 0 0 1.1rem; font-size: 0.9rem; break-inside: avoid; }
+  .callout.good { border-left-color: var(--good); }
+  .callout b { color: var(--ink); }
+
+  .cards { display: grid; grid-template-columns: 1fr; gap: 0.8rem; margin: 0 0 1.2rem; }
+  .card { border: 1px solid var(--panel-line); border-radius: 3px; padding: 0.8rem 1rem; break-inside: avoid; }
+  .card .file { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-ink); display: block; margin-bottom: 0.25rem; }
+  .card p { margin: 0.25rem 0 0; font-size: 0.9rem; }
+  .card .add { font-weight: 700; }
+
+  figure { margin: 0 0 1rem; break-inside: avoid; }
+  .diagram-card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 4px; padding: 1rem 0.8rem 0.5rem; }
+  .diagram-card svg { display: block; width: 100%; height: auto; }
+  figcaption { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-soft); line-height: 1.6; margin-top: 0.7rem; }
+
+  svg text { font-family: var(--font-mono); fill: var(--ink); }
+  svg .tag { fill: var(--accent-ink); font-size: 8px; letter-spacing: 0.08em; font-weight: 700; }
+  svg .cname { font-size: 12px; font-weight: 700; }
+  svg .cfield, svg .cmethod { font-size: 9.6px; }
+  svg .cmethod { fill: var(--ink); }
+  svg .cfield { fill: var(--ink-soft); }
+  svg .lbl { font-size: 9.6px; fill: var(--ink-soft); }
+  svg .compbox { fill: var(--ground); stroke: var(--line); stroke-width: 1.3; }
+  svg .compbox.singleton { stroke: var(--accent); stroke-width: 2.2; fill: var(--accent-soft); }
+  svg .compbox.iface { stroke-dasharray: 4 3; }
+  svg .compbox.ghost { fill: var(--ghost-soft); stroke: var(--ghost); stroke-dasharray: 2.5 3; }
+  svg .divider { stroke: var(--panel-line); stroke-width: 1; }
+  svg .edge { stroke: var(--line); stroke-width: 1.3; fill: none; }
+  svg .edge.dashed { stroke-dasharray: 5 4; }
+  svg .edge.loop { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+
+  .verdict-box { margin-top: 1.6rem; padding-top: 1rem; border-top: 3px solid var(--line); }
+  .verdict-box .kicker { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); display: block; margin-bottom: 0.4rem; }
+
+  .evidence { font-family: var(--font-mono); font-size: 0.76rem; background: var(--ink); color: #eef1ec; border-radius: 3px; padding: 0.7rem 0.9rem; line-height: 1.6; white-space: pre-wrap; margin: 0.6rem 0 1rem; break-inside: avoid; }
+  .evidence .ok { color: #9fdba0; }
+  .evidence .dim { color: #9aa89e; }
+
+  footer { margin-top: 2rem; padding-top: 0.8rem; border-top: 1px solid var(--panel-line); font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-soft); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="cover">
+    <div class="kicker">Design report — lld-golang / logger-system</div>
+    <h1>Logger System</h1>
+    <p class="dek">Requirements, what was built against them, the static structure, and the two questions every LLD
+      review asks next: does it extend without rewrites, and does it behave under concurrent access.</p>
+    <div class="meta-row">
+      <span><b>Language</b> Go 1.24</span>
+      <span><b>Module</b> <code>lld/logger-system</code></span>
+      <span><b>Date</b> 2026-08-15</span>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#requirements">Requirements</a></li>
+      <li><a href="#implementation">What was implemented</a></li>
+      <li><a href="#structure">Class diagram</a></li>
+      <li><a href="#extensibility">Extensibility</a></li>
+      <li><a href="#dynamic-inputs">Dynamic inputs</a></li>
+      <li><a href="#concurrency">Concurrency</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============================================================ -->
+  <section id="requirements">
+    <div class="section-head"><span class="num">1</span><h2>Requirements</h2></div>
+    <p class="lede">The "design Log4j" interview prompt, split the way a whiteboard session usually splits it.</p>
+
+    <h3>Functional</h3>
+    <ul class="reqs">
+      <li><span class="tag">FR1</span><p>Log messages at ordered severities: DEBUG, INFO, WARN, ERROR, FATAL.</p></li>
+      <li><span class="tag">FR2</span><p>Route different severities to different destinations independently and simultaneously — e.g. the console gets everything, a file gets only ERROR and above.</p></li>
+      <li><span class="tag">FR3</span><p>Format the same event differently per destination (plain text for a terminal, structured for a file).</p></li>
+      <li><span class="tag">FR4</span><p>Configure which destinations/severities/formatters are wired together through a fluent, ordered API — not a telescoping constructor.</p></li>
+      <li><span class="tag">FR5</span><p>Provide one global logging entry point per process (<code>Debug</code>/<code>Info</code>/<code>Warn</code>/<code>Error</code>/<code>Fatal</code>) rather than every caller threading a handler reference through.</p></li>
+      <li><span class="tag">FR6</span><p>Stay safe under concurrent calls from many goroutines — never corrupt or interleave output.</p></li>
+    </ul>
+
+    <h3>Non-functional</h3>
+    <ul class="reqs">
+      <li><span class="tag">NFR1</span><p><b>Extensibility.</b> New destinations, formatters, or severity tiers must be addable without editing existing routing code.</p></li>
+      <li><span class="tag">NFR2</span><p><b>Concurrency correctness.</b> Concurrent writes to the same appender must never interleave into a garbled line.</p></li>
+      <li><span class="tag">NFR3</span><p><b>Single source of truth.</b> Exactly one owner of any open file handle behind a <code>FileAppender</code>, per process.</p></li>
+      <li><span class="tag">NFR4</span><p><b>Testability.</b> <code>Formatter</code> and <code>Appender</code> logic must be unit-testable without a running <code>Logger</code> or chain.</p></li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="implementation">
+    <div class="section-head"><span class="num">2</span><h2>What was implemented</h2></div>
+    <p class="lede">Every requirement below maps to a specific file and, where relevant, the pattern that satisfies it.</p>
+
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Req</th><th>Implementation</th><th>Mechanism</th></tr></thead>
+      <tbody>
+        <tr><td class="who">FR1</td><td><code>LogLevel</code> ordered <code>iota</code> enum in <code>level.go</code></td><td>Comparable ordering</td></tr>
+        <tr><td class="who">FR2</td><td><code>LevelHandler</code> chain in <code>handler.go</code>, each with its own threshold + appender</td><td>Chain of Responsibility</td></tr>
+        <tr><td class="who">FR3</td><td><code>Formatter</code> interface, <code>PlainFormatter</code> in <code>formatter.go</code></td><td>Strategy</td></tr>
+        <tr><td class="who">FR4</td><td><code>LoggerBuilder</code> in <code>logger_builder.go</code></td><td>Builder</td></tr>
+        <tr><td class="who">FR5</td><td><code>Logger</code> wrapping the chain, <code>Debug</code>/<code>Info</code>/... in <code>logger.go</code></td><td>Singleton</td></tr>
+        <tr><td class="who">FR6</td><td>Per-appender <code>sync.Mutex</code> in <code>appender.go</code></td><td>Mutual exclusion — verified, §6</td></tr>
+        <tr><td class="who">NFR1</td><td>Three interface seams: chain membership, formatting, destination</td><td>Chain of Responsibility + Strategy ×2</td></tr>
+        <tr><td class="who">NFR2</td><td><code>ConsoleAppender.mu</code> / <code>FileAppender.mu</code></td><td>Mutual exclusion — verified, §6</td></tr>
+        <tr><td class="who">NFR3</td><td><code>InitLogger()</code> guarded by <code>sync.Once</code></td><td>Singleton</td></tr>
+        <tr><td class="who">NFR4</td><td><code>Formatter</code> / <code>Appender</code> are plain interfaces, callable with no <code>Logger</code> or chain involved</td><td>Strategy</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="callout good"><b>Everything in this table is implemented and building</b> — <code>go build ./...</code>, <code>go vet ./...</code>, and <code>gofmt -l .</code> all pass clean on the current source in this folder.</div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="structure">
+    <div class="section-head"><span class="num">3</span><h2>Class diagram</h2></div>
+    <p class="lede">Static structure. The detail worth noticing: <code>LevelHandler</code> holds a <code>next Handler</code>
+      field of its own type — that self-reference is the entire structural definition of a chain.</p>
+
+    <figure>
+      <div class="diagram-card">
+        <svg viewBox="0 0 1240 850" role="img" aria-label="UML class diagram of the logger system: LoggerBuilder creating and wiring LevelHandler instances into a chain rooted at a Logger Singleton, each LevelHandler depending on the Formatter and Appender interfaces and holding a self-referential next Handler field, processing LogEvent values.">
+          <defs>
+            <marker id="carrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--line)"></path>
+            </marker>
+            <marker id="carrow-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+            </marker>
+          </defs>
+
+          <!-- ============ CENTER SPINE ============ -->
+
+          <!-- S1 LoggerBuilder -->
+          <rect class="compbox" x="460" y="30" width="300" height="90" rx="2"></rect>
+          <text class="cname" x="610" y="52" text-anchor="middle">LoggerBuilder</text>
+          <line class="divider" x1="460" y1="60" x2="760" y2="60"></line>
+          <text class="cfield" x="475" y="76">-handlers []Handler</text>
+          <line class="divider" x1="460" y1="84" x2="760" y2="84"></line>
+          <text class="cmethod" x="475" y="100">+AddHandler(level, fmt, app)</text>
+          <text class="cmethod" x="475" y="113">+Build() Handler</text>
+
+          <line class="edge" x1="610" y1="120" x2="610" y2="156" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="142">Build() → chain head</text>
+
+          <!-- S2 Logger (Singleton) -->
+          <rect class="compbox singleton" x="460" y="160" width="300" height="140" rx="2"></rect>
+          <text class="tag" x="610" y="177" text-anchor="middle">SINGLETON</text>
+          <text class="cname" x="610" y="197" text-anchor="middle">Logger</text>
+          <line class="divider" x1="460" y1="205" x2="760" y2="205"></line>
+          <text class="cfield" x="475" y="221">-chain Handler</text>
+          <line class="divider" x1="460" y1="229" x2="760" y2="229"></line>
+          <text class="cmethod" x="475" y="245" style="font-size:9.3px">+InitLogger(chain) *Logger</text>
+          <text class="cmethod" x="475" y="260" style="font-size:9.3px">+GetLogger() *Logger</text>
+          <text class="cmethod" x="475" y="275" style="font-size:9.3px">+Debug/Info/Warn/Error/Fatal(msg)</text>
+
+          <line class="edge" x1="610" y1="300" x2="610" y2="336" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="322">chain.Handle(event)</text>
+
+          <!-- S3 Handler interface -->
+          <rect class="compbox iface" x="460" y="340" width="300" height="66" rx="2"></rect>
+          <text class="cname" x="610" y="360" text-anchor="middle">Handler «interface»</text>
+          <line class="divider" x1="460" y1="368" x2="760" y2="368"></line>
+          <text class="cmethod" x="475" y="384">SetNext(next Handler)</text>
+          <text class="cmethod" x="475" y="397">Handle(e LogEvent)</text>
+
+          <line class="edge dashed" x1="610" y1="406" x2="610" y2="442" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="428">implements</text>
+
+          <!-- S4 LevelHandler -->
+          <rect class="compbox" x="460" y="446" width="300" height="200" rx="2"></rect>
+          <text class="cname" x="610" y="467" text-anchor="middle">LevelHandler</text>
+          <line class="divider" x1="460" y1="475" x2="760" y2="475"></line>
+          <text class="cfield" x="475" y="491" style="font-size:9px">-level LogLevel</text>
+          <text class="cfield" x="475" y="504" style="font-size:9px">-formatter Formatter</text>
+          <text class="cfield" x="475" y="517" style="font-size:9px">-appender Appender</text>
+          <text class="cfield" x="475" y="530" style="font-size:9px;fill:var(--accent-ink);font-weight:700">-next Handler</text>
+          <line class="divider" x1="460" y1="540" x2="760" y2="540"></line>
+          <text class="cmethod" x="475" y="556" style="font-size:9.3px">+SetNext(next Handler)</text>
+          <text class="cmethod" x="475" y="571" style="font-size:9.3px">+Handle(e LogEvent)</text>
+
+          <!-- self-loop for "next" -->
+          <path class="edge loop" d="M 760,528 C 830,528 830,600 760,600" marker-end="url(#carrow-loop)"></path>
+          <text class="lbl" x="800" y="567" text-anchor="middle" style="font-size:8.6px;fill:var(--accent-ink)">next</text>
+          <text class="lbl" x="800" y="578" text-anchor="middle" style="font-size:8px;fill:var(--accent-ink)">(chain link)</text>
+
+          <line class="edge" x1="460" y1="475" x2="360" y2="475" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="365" y="466">Format(e)</text>
+
+          <line class="edge" x1="760" y1="475" x2="860" y2="475" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="770" y="466">Write(line)</text>
+
+          <line class="edge" x1="610" y1="646" x2="610" y2="682" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="668">Handle(e)</text>
+
+          <!-- S5 LogEvent -->
+          <rect class="compbox" x="460" y="686" width="300" height="110" rx="2"></rect>
+          <text class="cname" x="610" y="706" text-anchor="middle">LogEvent</text>
+          <line class="divider" x1="460" y1="714" x2="760" y2="714"></line>
+          <text class="cfield" x="475" y="730">+Level LogLevel</text>
+          <text class="cfield" x="475" y="745">+Message string</text>
+          <text class="cfield" x="475" y="760">+Timestamp time.Time</text>
+
+          <!-- ============ LEFT COLUMN: Formatter ============ -->
+
+          <rect class="compbox iface" x="60" y="440" width="300" height="66" rx="2"></rect>
+          <text class="tag" x="210" y="457" text-anchor="middle">STRATEGY</text>
+          <text class="cname" x="210" y="476" text-anchor="middle">Formatter «interface»</text>
+          <line class="divider" x1="60" y1="484" x2="360" y2="484"></line>
+          <text class="cmethod" x="75" y="500">Format(e LogEvent) string</text>
+
+          <line class="edge" x1="150" y1="506" x2="130" y2="546" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="75" y="530" style="font-size:8.6px">implements</text>
+          <line class="edge dashed" x1="270" y1="506" x2="290" y2="546" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="290" y="530" style="font-size:8.6px">implements? (exercise)</text>
+
+          <rect class="compbox" x="60" y="550" width="140" height="76" rx="2"></rect>
+          <text class="cname" x="130" y="571" text-anchor="middle" style="font-size:10.5px">PlainFormatter</text>
+          <line class="divider" x1="60" y1="579" x2="200" y2="579"></line>
+          <text class="cfield" x="130" y="595" text-anchor="middle" style="font-size:8.4px;font-style:italic">TIMESTAMP [LEVEL] msg</text>
+          <text class="cmethod" x="130" y="609" text-anchor="middle" style="font-size:8.4px">Format() — implemented</text>
+
+          <rect class="compbox ghost" x="220" y="550" width="140" height="76" rx="2"></rect>
+          <text class="cname" x="290" y="571" text-anchor="middle" style="font-size:10.5px;fill:var(--ghost)">JSONFormatter</text>
+          <line class="divider" x1="220" y1="579" x2="360" y2="579" style="stroke:var(--ghost)"></line>
+          <text class="cfield" x="290" y="595" text-anchor="middle" style="font-size:8.4px;fill:var(--ghost);font-style:italic">single-line JSON object</text>
+          <text class="cmethod" x="290" y="609" text-anchor="middle" style="font-size:8.4px;fill:var(--ghost)">TODO — formatter.go</text>
+
+          <!-- ============ RIGHT COLUMN: Appender ============ -->
+
+          <rect class="compbox iface" x="860" y="440" width="300" height="66" rx="2"></rect>
+          <text class="tag" x="1010" y="457" text-anchor="middle">STRATEGY</text>
+          <text class="cname" x="1010" y="476" text-anchor="middle">Appender «interface»</text>
+          <line class="divider" x1="860" y1="484" x2="1160" y2="484"></line>
+          <text class="cmethod" x="875" y="500">Write(line string) error</text>
+
+          <line class="edge" x1="930" y1="506" x2="930" y2="546" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="720" y="530" style="font-size:8.6px">implements</text>
+          <line class="edge" x1="1090" y1="506" x2="1090" y2="546" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="1095" y="530" style="font-size:8.6px">implements</text>
+
+          <rect class="compbox" x="860" y="550" width="140" height="76" rx="2"></rect>
+          <text class="cname" x="930" y="571" text-anchor="middle" style="font-size:10.5px">ConsoleAppender</text>
+          <line class="divider" x1="860" y1="579" x2="1000" y2="579"></line>
+          <text class="cfield" x="930" y="595" text-anchor="middle" style="font-size:8.4px">-mu sync.Mutex</text>
+          <text class="cmethod" x="930" y="609" text-anchor="middle" style="font-size:8.4px">Write() — implemented</text>
+
+          <rect class="compbox" x="1020" y="550" width="140" height="76" rx="2"></rect>
+          <text class="cname" x="1090" y="571" text-anchor="middle" style="font-size:10.5px">FileAppender</text>
+          <line class="divider" x1="1020" y1="579" x2="1160" y2="579"></line>
+          <text class="cfield" x="1090" y="595" text-anchor="middle" style="font-size:8.4px">-mu sync.Mutex · -file *os.File</text>
+          <text class="cmethod" x="1090" y="609" text-anchor="middle" style="font-size:8.4px">Write() · +Close() error</text>
+
+        </svg>
+      </div>
+      <figcaption>
+        <code>+</code> exported, <code>-</code> unexported. Dashed border = Go interface. The looping edge on
+        <b>LevelHandler</b> is its own <code>next Handler</code> field — the structural fact that makes it a chain
+        node rather than just a policy object. A diagram of the resulting runtime behavior — the same chain
+        handling a DEBUG event versus an ERROR event — is published at
+        <a href="https://claude.ai/code/artifact/9d3e39b8-7ba9-457a-a3c3-81d7102088f6">claude.ai/code/artifact/9d3e39b8-7ba9-457a-a3c3-81d7102088f6</a>.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="extensibility">
+    <div class="section-head"><span class="num">4</span><h2>Extensibility</h2></div>
+    <p class="lede">NFR1 in one sentence: routing a new severity to a new destination should mean writing a new file
+      and one builder call, not editing <code>Handler</code> or <code>Logger</code>.</p>
+
+    <div class="cards">
+      <div class="card">
+        <span class="file">appender.go</span>
+        <p><span class="add">Add a destination</span> (e.g. a Slack webhook for WARN-and-above) — implement
+          <code>Appender</code>, then <code>builder.AddHandler(WARN, formatter, slackAppender)</code>. No existing
+          handler is touched, and neither <code>Formatter</code> nor other appenders know it exists.</p>
+      </div>
+      <div class="card">
+        <span class="file">formatter.go</span>
+        <p><span class="add">Add a formatter</span> (JSON — the open exercise) — implement <code>Formatter</code>,
+          pass it into any existing <code>AddHandler(...)</code> call. Console can stay plain text while a file
+          switches to JSON, independently.</p>
+      </div>
+      <div class="card">
+        <span class="file">main.go</span>
+        <p><span class="add">Reorder or drop a destination</span> — change which <code>AddHandler</code> calls
+          appear, and in what order. <code>LoggerBuilder.Build()</code> re-wires <code>next</code> pointers from
+          whatever's currently in the slice; <code>Handler</code>/<code>LevelHandler</code> source is unaffected.</p>
+      </div>
+      <div class="card">
+        <span class="file">level.go</span>
+        <p><span class="add">Add a severity tier</span> between existing ones is intentionally not free — see
+          Dynamic Inputs below for why that's a deliberate trade-off, not an oversight.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="dynamic-inputs">
+    <div class="section-head"><span class="num">5</span><h2>Dynamic inputs</h2></div>
+    <p class="lede">What varies at runtime versus what's fixed at compile time, stated explicitly.</p>
+
+    <h3>Configurable without touching source</h3>
+    <ul class="reqs">
+      <li><span class="tag">chain</span><p>Which handlers exist, their thresholds, formatters, appenders, and order are all assembled via <code>LoggerBuilder</code> calls in <code>main.go</code> — no severity-to-destination mapping is hardcoded inside <code>Handler</code> or <code>Logger</code>.</p></li>
+      <li><span class="tag">path</span><p><code>FileAppender</code>'s target path is a runtime argument to <code>NewFileAppender(path)</code>, not a constant.</p></li>
+      <li><span class="tag">pairing</span><p>Each handler's <code>(formatter, appender)</code> pairing is independent — nothing forces every handler to share one formatter or one destination.</p></li>
+    </ul>
+
+    <h3>Fixed at compile time — a deliberate trade-off</h3>
+    <div class="callout"><code>LogLevel</code> is a closed <code>iota</code> enum, same reasoning as
+      <code>parking-lot-system</code>'s <code>VehicleType</code>: the whole threshold check
+      (<code>event.Level &gt;= handler.level</code>) depends on a compiler-guaranteed ordering. A
+      runtime-registrable severity list would need its own separate ordering table to make that comparison mean
+      anything — the type safety isn't incidental, it's what the comparison operator is standing on.</div>
+    <div class="callout">The chain's wiring happens once, in <code>Build()</code>. There's no supported way to
+      splice a handler into an already-built chain — rebuilding via a fresh <code>LoggerBuilder</code> is the
+      supported path, and interacts with the Singleton the same way described in §6.</div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="concurrency">
+    <div class="section-head"><span class="num">6</span><h2>Concurrency</h2></div>
+    <p class="lede">NFR2 — concurrent writes must never interleave into a garbled line — is the one requirement here
+      that reading the code can't confirm by itself. It needed a test that actually looks at written output.</p>
+
+    <h3>What's implemented</h3>
+    <div class="cards">
+      <div class="card">
+        <span class="file">appender.go — ConsoleAppender.mu / FileAppender.mu</span>
+        <p>Each appender holds its own mutex around its entire <code>Write</code> call. <code>os.File.Write</code>
+          is not guaranteed atomic for concurrent unsynchronized callers — without this lock, two goroutines
+          writing at once can interleave mid-line and produce one line that matches neither caller's output.</p>
+      </div>
+      <div class="card">
+        <span class="file">logger.go — sync.Once in InitLogger()</span>
+        <p>If two goroutines call <code>InitLogger(...)</code> at the same instant, only one chain gets installed
+          as the process-wide <code>Logger</code> — satisfies NFR3 under concurrent first access.</p>
+      </div>
+      <div class="card">
+        <span class="file">logger.go — nil-safe global access</span>
+        <p><code>Logger.log()</code> starts with <code>if l == nil || l.chain == nil { return }</code>. Calling a
+          method on a nil <code>*Logger</code> is legal in Go as long as the method doesn't dereference through it
+          — so <code>GetLogger().Debug("x")</code> before any <code>InitLogger</code> call is a silent no-op, not a
+          nil-pointer panic. A small but deliberate robustness choice, not an accident of Go's method semantics.</p>
+      </div>
+    </div>
+
+    <h3>Verified, not just asserted</h3>
+    <p>A test fires 20 goroutines × 50 messages — 1000 concurrent <code>Handle()</code> calls — at one
+      <code>FileAppender</code>, then reopens the file and checks every line against a strict format regex,
+      failing loudly on the first malformed line, and confirms the total count is exactly 1000. The failure mode a
+      missing lock produces is a line like <code>worker-3 message-worker-7 message-12</code> — two writers'
+      output fused mid-line. Run with Go's race detector:</p>
+    <div class="evidence"><span class="dim">$ go test -race -v -run TestConcurrentLoggingNoGarbledLines .</span>
+=== RUN   TestConcurrentLoggingNoGarbledLines
+<span class="ok">--- PASS: TestConcurrentLoggingNoGarbledLines (0.16s)</span>
+<span class="ok">PASS</span>
+ok  	lld/logger-system	4.258s</div>
+    <p style="font-size:0.85rem;color:var(--ink-soft)">Test source: <code>logger_test.go</code>.</p>
+
+    <h3>Trade-offs — what this design does not give you</h3>
+    <ul class="reqs">
+      <li><span class="tag">order</span><p>Each appender is independently locked, but there's no cross-goroutine ordering guarantee — two concurrent <code>Info()</code> calls will both fully write without garbling, but which one's line lands first in the file is nondeterministic. Normal for logs (each line's own timestamp gives real ordering); called out so it isn't mistaken for a bug.</p></li>
+      <li><span class="tag">testing</span><p><code>Logger</code> is process-global (Singleton), so only one test in this package can call <code>InitLogger(...)</code> with its own chain — later calls just get the first instance back. The same known cost of Singleton documented in <code>parking-lot-system</code>'s report.</p></li>
+      <li><span class="tag">scope</span><p>Locking is per-appender, not per-line-group or batched — fine at this scale; a very high-throughput logger would more likely reach for a buffered channel + single writer goroutine instead of lock-per-call, trading a small latency cost for zero lock contention.</p></li>
+    </ul>
+
+    <div class="verdict-box">
+      <span class="kicker">bottom line</span>
+      <p style="margin:0">NFR2 holds under concurrent load and is backed by a passing race-detector run that
+        specifically checks for garbled output, not just successful completion. The trade-offs above are the
+        honest cost of a lock-per-appender design, and the extensibility section already shows where a
+        channel-based writer would slot in without touching <code>Handler</code> or <code>Formatter</code>.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>logger-system — Go LLD</span>
+    <span>generated 2026-08-15</span>
+  </footer>
+
+</div>
+</body>
+</html>

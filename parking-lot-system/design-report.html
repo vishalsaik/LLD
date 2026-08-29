@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parking Lot System — Design Report</title>
+<style>
+  :root {
+    --ground: #f3f4f0;
+    --panel: #e7ebe4;
+    --panel-line: #b7c2b6;
+    --line: #3c4a3f;
+    --ink: #1b211c;
+    --ink-soft: #56645a;
+    --accent: #a3720c;
+    --accent-soft: #f0e0b8;
+    --accent-ink: #5c3e05;
+    --ghost: #8a9187;
+    --ghost-soft: #dfe3dc;
+    --code-bg: #dde3d9;
+    --good: #3c6b3f;
+    --good-soft: #dfeadf;
+    --font-display: 800 1em/1.05 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-body: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    --font-mono: ui-monospace, "Cascadia Code", "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { background: var(--ground); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @page { size: A4; margin: 16mm 14mm; }
+
+  .sheet { max-width: 800px; margin: 0 auto; padding: 6mm 2mm 14mm; }
+
+  a { color: var(--accent-ink); }
+
+  /* ---------- cover ---------- */
+  .cover {
+    border-bottom: 4px solid var(--line);
+    padding-bottom: 1.1rem;
+    margin-bottom: 0.4rem;
+  }
+  .cover .kicker {
+    font: var(--font-display);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .cover h1 {
+    font: var(--font-display);
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+    margin: 0.3rem 0 0.5rem;
+    text-wrap: balance;
+  }
+  .cover .dek {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    max-width: 62ch;
+    line-height: 1.55;
+  }
+  .meta-row {
+    display: flex;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+    margin-top: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+  }
+  .meta-row b { color: var(--ink); font-weight: 700; }
+
+  .toc {
+    margin: 1.6rem 0 2.4rem;
+    padding: 1rem 1.2rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 4px;
+  }
+  .toc h2 {
+    font: var(--font-display);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin: 0 0 0.6rem;
+  }
+  .toc ol { margin: 0; padding-left: 1.3rem; columns: 2; column-gap: 2rem; font-size: 0.88rem; line-height: 1.85; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* ---------- sections ---------- */
+  section { break-inside: avoid-page; }
+  section + section { break-before: page; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    border-bottom: 3px solid var(--line);
+    padding-bottom: 0.5rem;
+    margin: 0 0 1.1rem;
+  }
+  .section-head .num {
+    font: var(--font-display);
+    font-size: 1.4rem;
+    color: var(--accent-ink);
+  }
+  .section-head h2 {
+    font: var(--font-display);
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+
+  p { line-height: 1.62; }
+  .lede { font-size: 1rem; max-width: 68ch; color: var(--ink); margin: 0 0 1.3rem; }
+
+  h3 {
+    font: var(--font-display);
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--line);
+    margin: 1.5rem 0 0.6rem;
+  }
+  h3:first-child { margin-top: 0; }
+
+  ul.reqs { list-style: none; margin: 0 0 1rem; padding: 0; }
+  ul.reqs li {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: 0.7rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--panel-line);
+    break-inside: avoid;
+  }
+  ul.reqs li:last-child { border-bottom: none; }
+  ul.reqs .tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    border-radius: 2px;
+    padding: 0.15rem 0.4rem;
+    height: fit-content;
+    text-align: center;
+  }
+  ul.reqs p { margin: 0; font-size: 0.94rem; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  thead th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 0 0.55rem 0.5rem;
+    border-bottom: 1px solid var(--panel-line);
+    white-space: nowrap;
+  }
+  tbody td { padding: 0.55rem; border-bottom: 1px solid var(--panel-line); vertical-align: top; }
+  tbody tr { break-inside: avoid; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.who { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); white-space: nowrap; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 0.08em 0.32em;
+    border-radius: 2px;
+  }
+
+  .callout {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-left: 4px solid var(--accent);
+    border-radius: 3px;
+    padding: 0.85rem 1rem;
+    margin: 0 0 1.1rem;
+    font-size: 0.9rem;
+    break-inside: avoid;
+  }
+  .callout.good { border-left-color: var(--good); }
+  .callout b { color: var(--ink); }
+
+  .cards { display: grid; grid-template-columns: 1fr; gap: 0.8rem; margin: 0 0 1.2rem; }
+  .card {
+    border: 1px solid var(--panel-line);
+    border-radius: 3px;
+    padding: 0.8rem 1rem;
+    break-inside: avoid;
+  }
+  .card .file {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent-ink);
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+  .card p { margin: 0.25rem 0 0; font-size: 0.9rem; }
+  .card .add { font-weight: 700; }
+
+  figure { margin: 0 0 1rem; break-inside: avoid; }
+  .diagram-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 4px;
+    padding: 1rem 0.8rem 0.5rem;
+  }
+  .diagram-card svg { display: block; width: 100%; height: auto; }
+  figcaption { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-soft); line-height: 1.6; margin-top: 0.7rem; }
+
+  svg text { font-family: var(--font-mono); fill: var(--ink); }
+  svg .tag { fill: var(--accent-ink); font-size: 8px; letter-spacing: 0.08em; font-weight: 700; }
+  svg .cname { font-size: 12px; font-weight: 700; }
+  svg .cfield, svg .cmethod { font-size: 9.6px; }
+  svg .cmethod { fill: var(--ink); }
+  svg .cfield { fill: var(--ink-soft); }
+  svg .lbl { font-size: 9.6px; fill: var(--ink-soft); }
+  svg .compbox { fill: var(--ground); stroke: var(--line); stroke-width: 1.3; }
+  svg .compbox.singleton { stroke: var(--accent); stroke-width: 2.2; fill: var(--accent-soft); }
+  svg .compbox.iface { stroke-dasharray: 4 3; }
+  svg .compbox.ghost { fill: var(--ghost-soft); stroke: var(--ghost); stroke-dasharray: 2.5 3; }
+  svg .divider { stroke: var(--panel-line); stroke-width: 1; }
+  svg .edge { stroke: var(--line); stroke-width: 1.3; fill: none; }
+  svg .edge.dashed { stroke-dasharray: 5 4; }
+  svg .edge.ghost { stroke: var(--ghost); stroke-dasharray: 2.5 3; }
+
+  .verdict-box {
+    margin-top: 1.6rem;
+    padding-top: 1rem;
+    border-top: 3px solid var(--line);
+  }
+  .verdict-box .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .evidence {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    background: var(--ink);
+    color: #eef1ec;
+    border-radius: 3px;
+    padding: 0.7rem 0.9rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    margin: 0.6rem 0 1rem;
+    break-inside: avoid;
+  }
+  .evidence .ok { color: #9fdba0; }
+  .evidence .dim { color: #9aa89e; }
+
+  footer {
+    margin-top: 2rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--panel-line);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="cover">
+    <div class="kicker">Design report — lld-golang / parking-lot-system</div>
+    <h1>Parking Lot System</h1>
+    <p class="dek">Requirements, what was built against them, the static structure, and the two questions every LLD
+      review asks next: does it extend without rewrites, and does it behave under concurrent access.</p>
+    <div class="meta-row">
+      <span><b>Language</b> Go 1.24</span>
+      <span><b>Module</b> <code>lld/parking-lot-system</code></span>
+      <span><b>Date</b> 2026-08-15</span>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#requirements">Requirements</a></li>
+      <li><a href="#implementation">What was implemented</a></li>
+      <li><a href="#structure">Class diagram</a></li>
+      <li><a href="#extensibility">Extensibility</a></li>
+      <li><a href="#dynamic-inputs">Dynamic inputs</a></li>
+      <li><a href="#concurrency">Concurrency</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============================================================ -->
+  <section id="requirements">
+    <div class="section-head"><span class="num">1</span><h2>Requirements</h2></div>
+    <p class="lede">Split the way an interview whiteboard usually splits: functional requirements describe what the
+      garage must do; non-functional requirements describe what has to stay true about <em>how</em> it does it.</p>
+
+    <h3>Functional</h3>
+    <ul class="reqs">
+      <li><span class="tag">FR1</span><p>Park vehicles of multiple types (motorcycle, car, truck), each into a spot sized to fit it.</p></li>
+      <li><span class="tag">FR2</span><p>On entry, find an available compatible spot, occupy it, and issue a ticket recording vehicle, spot, floor, and entry time.</p></li>
+      <li><span class="tag">FR3</span><p>On exit, compute a fee from vehicle type and duration parked, and free the spot.</p></li>
+      <li><span class="tag">FR4</span><p>Support multiple floors, each with its own independent set of spots.</p></li>
+      <li><span class="tag">FR5</span><p>Notify any number of displays of a floor's free-spot count whenever occupancy changes.</p></li>
+      <li><span class="tag">FR6</span><p>Reject a park request with a clear error when no compatible spot exists — never panic.</p></li>
+    </ul>
+
+    <h3>Non-functional</h3>
+    <ul class="reqs">
+      <li><span class="tag">NFR1</span><p><b>Extensibility.</b> New vehicle types, spot types, pricing policies, and spot-assignment policies must be addable without editing existing orchestration code.</p></li>
+      <li><span class="tag">NFR2</span><p><b>Concurrency correctness.</b> Two simultaneous park requests must never be assigned the same spot.</p></li>
+      <li><span class="tag">NFR3</span><p><b>Single source of truth.</b> Exactly one authoritative occupancy record per running process.</p></li>
+      <li><span class="tag">NFR4</span><p><b>Testability.</b> Pricing and spot-assignment logic must be unit-testable without a running <code>ParkingLot</code>.</p></li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="implementation">
+    <div class="section-head"><span class="num">2</span><h2>What was implemented</h2></div>
+    <p class="lede">Every requirement below maps to a specific file and, where relevant, the pattern that satisfies it —
+      no requirement is done "in general," it lives somewhere specific.</p>
+
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Req</th><th>Implementation</th><th>Mechanism</th></tr></thead>
+      <tbody>
+        <tr><td class="who">FR1</td><td><code>SpotType.CanFit(VehicleType)</code> in <code>parking_spot.go</code></td><td>Sizing rule table</td></tr>
+        <tr><td class="who">FR2</td><td><code>ParkingLot.Park()</code> + <code>VehicleFactory</code> + <code>Ticket</code></td><td>Factory Method, Singleton</td></tr>
+        <tr><td class="who">FR3</td><td><code>ParkingLot.Unpark()</code> → <code>FeeStrategy.Calculate()</code></td><td>Strategy</td></tr>
+        <tr><td class="who">FR4</td><td><code>ParkingLot.Floors []*ParkingFloor</code></td><td>Composition</td></tr>
+        <tr><td class="who">FR5</td><td><code>ParkingFloor.notifyObservers()</code> → <code>DisplayBoard</code></td><td>Observer</td></tr>
+        <tr><td class="who">FR6</td><td><code>SpotAssignmentStrategy.FindSpot</code> returns <code>error</code>, never panics</td><td>Explicit error return</td></tr>
+        <tr><td class="who">NFR1</td><td>Four interface seams: vehicle construction, spot pick, pricing, notification</td><td>Factory Method + Strategy ×2 + Observer</td></tr>
+        <tr><td class="who">NFR2</td><td><code>ParkingLot.mu sync.Mutex</code> around <code>Park</code>/<code>Unpark</code></td><td>Mutual exclusion — verified, §6</td></tr>
+        <tr><td class="who">NFR3</td><td><code>GetParkingLot()</code> guarded by <code>sync.Once</code></td><td>Singleton</td></tr>
+        <tr><td class="who">NFR4</td><td><code>SpotAssignmentStrategy</code> / <code>FeeStrategy</code> are plain interfaces, callable with no <code>ParkingLot</code> involved</td><td>Strategy</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="callout good"><b>Everything in this table is implemented and building</b> — <code>go build ./...</code>, <code>go vet ./...</code>, and <code>gofmt -l .</code> all pass clean on the current source in this folder.</div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="structure">
+    <div class="section-head"><span class="num">3</span><h2>Class diagram</h2></div>
+    <p class="lede">Static structure — every type, its public shape, and how the pieces reference each other. Dashed
+      boxes are Go interfaces; a dashed edge into a box below one is the type that realizes it.</p>
+
+    <figure>
+      <div class="diagram-card">
+        <svg viewBox="0 0 1240 960" role="img" aria-label="UML class diagram of the parking lot system: ParkingLot as a Singleton at the center depending on the SpotAssignmentStrategy and FeeStrategy interfaces, owning ParkingFloor which owns ParkingSpot and notifies FloorObserver, with VehicleFactory producing Vehicle and ParkingLot issuing Ticket.">
+          <defs>
+            <marker id="carrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--line)"></path>
+            </marker>
+            <marker id="carrow-ghost" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--ghost)"></path>
+            </marker>
+          </defs>
+
+          <!-- ============ CENTER SPINE ============ -->
+
+          <!-- S1 VehicleFactory -->
+          <rect class="compbox" x="460" y="30" width="300" height="76" rx="2"></rect>
+          <text class="tag" x="610" y="46" text-anchor="middle">FACTORY METHOD</text>
+          <text class="cname" x="610" y="64" text-anchor="middle">VehicleFactory</text>
+          <line class="divider" x1="460" y1="72" x2="760" y2="72"></line>
+          <text class="cmethod" x="475" y="88">+CreateVehicle(plate, type)</text>
+          <text class="cmethod" x="490" y="100" style="fill:var(--ink-soft)">→ *Vehicle</text>
+
+          <line class="edge" x1="610" y1="106" x2="610" y2="152" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="133">creates</text>
+
+          <!-- S2 Vehicle -->
+          <rect class="compbox" x="460" y="156" width="300" height="86" rx="2"></rect>
+          <text class="cname" x="610" y="176" text-anchor="middle">Vehicle</text>
+          <line class="divider" x1="460" y1="184" x2="760" y2="184"></line>
+          <text class="cfield" x="475" y="202">+LicensePlate string</text>
+          <text class="cfield" x="475" y="218">+Type VehicleType</text>
+
+          <line class="edge" x1="610" y1="242" x2="610" y2="288" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="269">Park(vehicle)</text>
+
+          <!-- S3 ParkingLot (Singleton) -->
+          <rect class="compbox singleton" x="460" y="292" width="300" height="210" rx="2"></rect>
+          <text class="tag" x="610" y="309" text-anchor="middle">SINGLETON</text>
+          <text class="cname" x="610" y="329" text-anchor="middle">ParkingLot</text>
+          <line class="divider" x1="460" y1="337" x2="760" y2="337"></line>
+          <text class="cfield" x="475" y="353" style="font-size:9px">-Floors []*ParkingFloor</text>
+          <text class="cfield" x="475" y="366" style="font-size:9px">-tickets map[string]*Ticket</text>
+          <text class="cfield" x="475" y="379" style="font-size:9px">-mu sync.Mutex</text>
+          <text class="cfield" x="475" y="392" style="font-size:9px">-assignment SpotAssignmentStrategy</text>
+          <text class="cfield" x="475" y="405" style="font-size:9px">-fee FeeStrategy</text>
+          <line class="divider" x1="460" y1="415" x2="760" y2="415"></line>
+          <text class="cmethod" x="475" y="431" style="font-size:9.3px">+GetParkingLot(...) *ParkingLot</text>
+          <text class="cmethod" x="475" y="446" style="font-size:9.3px">+Park(v) (*Ticket, error)</text>
+          <text class="cmethod" x="475" y="461" style="font-size:9.3px">+Unpark(id) (float64, error)</text>
+
+          <line class="edge" x1="460" y1="332" x2="360" y2="332" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="365" y="323">FindSpot(floors, type)</text>
+
+          <line class="edge" x1="760" y1="332" x2="860" y2="332" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="770" y="323">Calculate(type, duration)</text>
+
+          <line class="edge" x1="610" y1="502" x2="610" y2="548" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="529">owns floors</text>
+
+          <!-- S4 ParkingFloor -->
+          <rect class="compbox" x="460" y="552" width="300" height="185" rx="2"></rect>
+          <text class="cname" x="610" y="572" text-anchor="middle">ParkingFloor</text>
+          <line class="divider" x1="460" y1="580" x2="760" y2="580"></line>
+          <text class="cfield" x="475" y="596">+ID string</text>
+          <text class="cfield" x="475" y="611">+Spots []*ParkingSpot</text>
+          <text class="cfield" x="475" y="626">-observers []FloorObserver</text>
+          <line class="divider" x1="460" y1="636" x2="760" y2="636"></line>
+          <text class="cmethod" x="475" y="652" style="font-size:9.3px">+Subscribe(o FloorObserver)</text>
+          <text class="cmethod" x="475" y="667" style="font-size:9.3px">+FreeSpotCount() int</text>
+          <text class="cmethod" x="475" y="682" style="font-size:9.3px">+Park(spot, v) error</text>
+          <text class="cmethod" x="475" y="697" style="font-size:9.3px">+Vacate(spot)</text>
+
+          <line class="edge" x1="460" y1="600" x2="360" y2="600" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="365" y="591">owns spots</text>
+
+          <line class="edge" x1="760" y1="580" x2="860" y2="580" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="770" y="571">notifies</text>
+
+          <line class="edge" x1="610" y1="737" x2="610" y2="783" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="622" y="764">issues</text>
+
+          <!-- S5 Ticket -->
+          <rect class="compbox" x="460" y="787" width="300" height="130" rx="2"></rect>
+          <text class="cname" x="610" y="807" text-anchor="middle">Ticket</text>
+          <line class="divider" x1="460" y1="815" x2="760" y2="815"></line>
+          <text class="cfield" x="475" y="831">+ID string</text>
+          <text class="cfield" x="475" y="846">+Vehicle *Vehicle</text>
+          <text class="cfield" x="475" y="861">+Floor *ParkingFloor</text>
+          <text class="cfield" x="475" y="876">+Spot *ParkingSpot</text>
+          <text class="cfield" x="475" y="891">+IssuedAt time.Time</text>
+
+          <!-- ============ LEFT COLUMN ============ -->
+
+          <!-- L1 SpotAssignmentStrategy -->
+          <rect class="compbox iface" x="60" y="292" width="300" height="80" rx="2"></rect>
+          <text class="tag" x="210" y="309" text-anchor="middle">STRATEGY</text>
+          <text class="cname" x="210" y="328" text-anchor="middle" style="font-size:11px">SpotAssignmentStrategy «interface»</text>
+          <line class="divider" x1="60" y1="336" x2="360" y2="336"></line>
+          <text class="cmethod" x="75" y="352">FindSpot(floors, type)</text>
+          <text class="cmethod" x="90" y="365" style="fill:var(--ink-soft)">→ (floor, spot, error)</text>
+
+          <line class="edge dashed" x1="210" y1="372" x2="210" y2="418" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="222" y="399">implements</text>
+
+          <!-- L2 NearestFirstAssignment -->
+          <rect class="compbox" x="60" y="422" width="300" height="76" rx="2"></rect>
+          <text class="cname" x="210" y="443" text-anchor="middle">NearestFirstAssignment</text>
+          <line class="divider" x1="60" y1="451" x2="360" y2="451"></line>
+          <text class="cmethod" x="75" y="467">FindSpot(): first free spot</text>
+          <text class="cmethod" x="90" y="480" style="fill:var(--ink-soft)">that CanFit(type)</text>
+
+          <!-- L3 ParkingSpot -->
+          <rect class="compbox" x="60" y="552" width="300" height="190" rx="2"></rect>
+          <text class="cname" x="210" y="572" text-anchor="middle">ParkingSpot</text>
+          <line class="divider" x1="60" y1="580" x2="360" y2="580"></line>
+          <text class="cfield" x="75" y="596">+ID string</text>
+          <text class="cfield" x="75" y="611">+Type SpotType</text>
+          <text class="cfield" x="75" y="626">+Occupied bool</text>
+          <text class="cfield" x="75" y="641">+Vehicle *Vehicle</text>
+          <line class="divider" x1="60" y1="651" x2="360" y2="651"></line>
+          <text class="cmethod" x="75" y="667">-assign(v) error</text>
+          <text class="cmethod" x="75" y="682">-vacate()</text>
+
+          <!-- ============ RIGHT COLUMN ============ -->
+
+          <!-- R1 FeeStrategy -->
+          <rect class="compbox iface" x="860" y="292" width="300" height="76" rx="2"></rect>
+          <text class="tag" x="1010" y="309" text-anchor="middle">STRATEGY</text>
+          <text class="cname" x="1010" y="328" text-anchor="middle">FeeStrategy «interface»</text>
+          <line class="divider" x1="860" y1="336" x2="1160" y2="336"></line>
+          <text class="cmethod" x="875" y="352">Calculate(type, duration)</text>
+          <text class="cmethod" x="890" y="365" style="fill:var(--ink-soft)">→ float64</text>
+
+          <line class="edge" x1="930" y1="368" x2="930" y2="408" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="720" y="391" style="font-size:9px">implements</text>
+
+          <line class="edge ghost" x1="1090" y1="368" x2="1090" y2="408" marker-end="url(#carrow-ghost)"></line>
+          <text class="lbl" x="1095" y="391" style="font-size:9px">implements? (exercise)</text>
+
+          <!-- R2 HourlyFeeStrategy -->
+          <rect class="compbox" x="860" y="412" width="140" height="76" rx="2"></rect>
+          <text class="cname" x="930" y="434" text-anchor="middle" style="font-size:10.5px">HourlyFeeStrategy</text>
+          <line class="divider" x1="860" y1="442" x2="1000" y2="442"></line>
+          <text class="cfield" x="930" y="459" text-anchor="middle" style="font-size:8.4px;font-style:italic">per-vehicle-type rates</text>
+          <text class="cmethod" x="930" y="473" text-anchor="middle" style="font-size:8.4px">Calculate() — implemented</text>
+
+          <!-- R3 ghost strategy -->
+          <rect class="compbox ghost" x="1020" y="412" width="140" height="76" rx="2"></rect>
+          <text class="cname" x="1090" y="434" text-anchor="middle" style="font-size:10.5px;fill:var(--ghost)">your strategy</text>
+          <line class="divider" x1="1020" y1="442" x2="1160" y2="442" style="stroke:var(--ghost)"></line>
+          <text class="cfield" x="1090" y="459" text-anchor="middle" style="font-size:8.4px;fill:var(--ghost);font-style:italic">flat-day or peak-hour</text>
+          <text class="cmethod" x="1090" y="473" text-anchor="middle" style="font-size:8.4px;fill:var(--ghost)">TODO — fee_strategy.go</text>
+
+          <!-- R4 FloorObserver -->
+          <rect class="compbox iface" x="860" y="552" width="300" height="66" rx="2"></rect>
+          <text class="tag" x="1010" y="569" text-anchor="middle">OBSERVER</text>
+          <text class="cname" x="1010" y="588" text-anchor="middle" style="font-size:11px">FloorObserver «interface»</text>
+          <line class="divider" x1="860" y1="595" x2="1160" y2="595"></line>
+          <text class="cmethod" x="875" y="611" style="font-size:9px">Notify(floorID, freeSpots)</text>
+
+          <line class="edge dashed" x1="1010" y1="618" x2="1010" y2="664" marker-end="url(#carrow)"></line>
+          <text class="lbl" x="1022" y="645">implements</text>
+
+          <!-- R5 DisplayBoard -->
+          <rect class="compbox" x="860" y="668" width="300" height="76" rx="2"></rect>
+          <text class="cname" x="1010" y="689" text-anchor="middle">DisplayBoard</text>
+          <line class="divider" x1="860" y1="697" x2="1160" y2="697"></line>
+          <text class="cfield" x="875" y="713">+Name string</text>
+          <text class="cmethod" x="875" y="727" style="font-size:9px">+Notify(floorID, freeSpots)</text>
+
+        </svg>
+      </div>
+      <figcaption>
+        <code>+</code> exported, <code>-</code> unexported. Dashed border = Go interface; a dashed edge from an
+        interface down to a box beneath it = that type's <code>implements</code> relationship. The two references
+        <code>ParkingLot</code> holds to interfaces (not concrete types) are the Strategy seam this whole design
+        turns on. A wider interactive version of the request/response sequence this structure supports is published
+        at <a href="https://claude.ai/code/artifact/c28ab0d4-c5cb-480e-964b-63c2d43c2d6d">claude.ai/code/artifact/c28ab0d4-c5cb-480e-964b-63c2d43c2d6d</a>.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="extensibility">
+    <div class="section-head"><span class="num">4</span><h2>Extensibility</h2></div>
+    <p class="lede">NFR1 in one sentence: adding a new policy should mean writing a new file, not editing an old one.
+      Here's what that costs, concretely, for each of the design's six variation points.</p>
+
+    <div class="cards">
+      <div class="card">
+        <span class="file">vehicle.go + parking_spot.go + fee_strategy.go</span>
+        <p><span class="add">Add a vehicle type</span> (e.g. <code>Bus</code>) — add one <code>VehicleType</code>
+          const, one <code>CanFit</code> rule, one rate-table entry. <code>ParkingLot</code>, <code>ParkingFloor</code>,
+          and both strategy implementations are untouched.</p>
+      </div>
+      <div class="card">
+        <span class="file">parking_spot.go</span>
+        <p><span class="add">Add a spot category</span> — add one <code>SpotType</code> const and its
+          <code>CanFit</code> rule. Both strategies already call <code>CanFit</code> generically, so neither needs
+          to know the new category exists.</p>
+      </div>
+      <div class="card">
+        <span class="file">spot_assignment_strategy.go</span>
+        <p><span class="add">Add a spot-picking policy</span> (best-fit, load-balanced-across-floors) — implement
+          <code>SpotAssignmentStrategy</code> and pass it into <code>GetParkingLot(...)</code>.
+          <code>ParkingLot.Park()</code> does not change one line.</p>
+      </div>
+      <div class="card">
+        <span class="file">fee_strategy.go</span>
+        <p><span class="add">Add a pricing policy</span> (flat day-rate, peak-hour) — this is the open exercise
+          already sketched in the file: implement <code>FeeStrategy</code>, pass it into
+          <code>GetParkingLot(...)</code> in place of <code>NewHourlyFeeStrategy()</code>.</p>
+      </div>
+      <div class="card">
+        <span class="file">observer.go</span>
+        <p><span class="add">Add a display type</span> (mobile push, a metrics collector) — implement
+          <code>FloorObserver</code>, call <code>floor.Subscribe(...)</code>. The notify loop already handles an
+          arbitrary number of observers.</p>
+      </div>
+      <div class="card">
+        <span class="file">main.go</span>
+        <p><span class="add">Add a floor</span> — append another <code>*ParkingFloor</code> to the slice passed into
+          <code>GetParkingLot(...)</code>. <code>NearestFirstAssignment</code> already iterates floors in order.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="dynamic-inputs">
+    <div class="section-head"><span class="num">5</span><h2>Dynamic inputs</h2></div>
+    <p class="lede">What actually varies at runtime versus what's fixed at compile time — worth stating explicitly
+      rather than leaving implied.</p>
+
+    <h3>Configurable without touching source</h3>
+    <ul class="reqs">
+      <li><span class="tag">layout</span><p>Floor/spot layout is data, not code — built as <code>[]*ParkingFloor</code> literals in <code>main.go</code> and handed to <code>GetParkingLot(...)</code>; nothing about a specific garage's shape is hardcoded inside <code>ParkingLot</code> itself.</p></li>
+      <li><span class="tag">policy</span><p>Both strategies are dependency-injected: <code>GetParkingLot(floors, assignment, fee)</code> takes concrete implementations as constructor arguments, so swapping either is a call-site edit, never a source edit inside the domain types.</p></li>
+      <li><span class="tag">rates</span><p><code>HourlyFeeStrategy.RatePerHour</code> is an instance field, not a package constant — a caller can construct it with a different rate table without touching <code>fee_strategy.go</code>.</p></li>
+      <li><span class="tag">vehicle</span><p>A vehicle's plate and type are caller-supplied at <code>CreateVehicle(plate, vType)</code> time — nothing about any specific vehicle is baked into the type system.</p></li>
+    </ul>
+
+    <h3>Fixed at compile time — a deliberate trade-off</h3>
+    <div class="callout"><code>VehicleType</code> and <code>SpotType</code> are closed Go enums (<code>iota</code>-based). Adding a
+      category is a recompile, not a config change. That's traded on purpose: an <code>iota</code> enum gives the
+      compiler a switch it can exhaustively check and gives <code>CanFit</code> a fixed, verifiable rule table — a
+      string-keyed runtime registry would be more dynamic but would move type-compatibility errors from compile time
+      to production.</div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="concurrency">
+    <div class="section-head"><span class="num">6</span><h2>Concurrency</h2></div>
+    <p class="lede">NFR2 — two simultaneous park requests must never win the same spot — is the one requirement in
+      this document that can't be checked by reading the code alone. It needed a test.</p>
+
+    <h3>What's implemented</h3>
+    <div class="cards">
+      <div class="card">
+        <span class="file">parking_lot.go — ParkingLot.mu sync.Mutex</span>
+        <p><code>Park()</code> and <code>Unpark()</code> each hold the lock for their entire
+          find-check-assign / lookup-vacate-compute sequence. That closes the actual race: without it, two
+          goroutines could both read a spot as free before either writes to it.</p>
+      </div>
+      <div class="card">
+        <span class="file">parking_lot.go — sync.Once in GetParkingLot()</span>
+        <p>If two entry gates call <code>GetParkingLot(...)</code> at process start at the same instant,
+          <code>sync.Once</code> guarantees only one <code>ParkingLot</code> gets constructed — satisfies NFR3
+          under concurrent first access, not just single-threaded access.</p>
+      </div>
+    </div>
+
+    <h3>Verified, not just asserted</h3>
+    <p>A test fires 20 concurrent <code>Park()</code> calls at a floor with 3 spots and checks that exactly 3 succeed
+      and the ticket map ends up with exactly 3 entries — the failure mode a missing or misplaced lock would produce
+      is <em>more</em> than 3 successes, or a corrupted map. Run with Go's race detector, which instruments every
+      memory access and flags unsynchronized concurrent read/write pairs even when the output happens to come out
+      correct:</p>
+    <div class="evidence"><span class="dim">$ go test -race -v -run TestConcurrentParkNoDoubleBooking .</span>
+=== RUN   TestConcurrentParkNoDoubleBooking
+<span class="ok">--- PASS: TestConcurrentParkNoDoubleBooking (0.00s)</span>
+<span class="ok">PASS</span>
+ok  	lld/parking-lot-system	7.074s</div>
+    <p style="font-size:0.85rem;color:var(--ink-soft)">Test source: <code>parking_lot_test.go</code>.</p>
+
+    <h3>Trade-offs — what this design does not give you</h3>
+    <ul class="reqs">
+      <li><span class="tag">scope</span><p>One mutex guards the entire garage, not per-floor or per-spot. Correct, but every <code>Park</code>/<code>Unpark</code> call anywhere in the building serializes against every other one. Fine at this scale; a high-traffic garage would want per-floor locks or per-spot atomic occupancy to let unrelated floors proceed concurrently.</p></li>
+      <li><span class="tag">reads</span><p><code>FreeSpotCount()</code> takes no lock — acceptable for signage (eventually-consistent is fine for a display), but not safe to use for anything correctness-sensitive without upgrading <code>mu</code> to a <code>sync.RWMutex</code>.</p></li>
+      <li><span class="tag">testing</span><p><code>ParkingLot</code> is process-global (Singleton), so only one test in this package can call <code>GetParkingLot(...)</code> with its own floor layout — later calls just get the first instance back. A known, honest cost of Singleton: easy to reason about at runtime, harder to isolate in tests.</p></li>
+    </ul>
+
+    <div class="verdict-box">
+      <span class="kicker">bottom line</span>
+      <p style="margin:0">NFR2 holds under the one access pattern this system currently supports (whole-garage
+        mutual exclusion), and that claim is backed by a passing race-detector run, not just code inspection. The
+        trade-offs above are the honest cost of that simplicity, and the extensibility section already shows the
+        seams (per-floor state, an <code>RWMutex</code>) where finer-grained concurrency would slot in without a
+        redesign.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>parking-lot-system — Go LLD</span>
+    <span>generated 2026-08-15</span>
+  </footer>
+
+</div>
+</body>
+</html>
